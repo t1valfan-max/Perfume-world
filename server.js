@@ -1,4 +1,45 @@
-const http = require('http');
+// V4.3 GRAPHIC UPDATE
+const originalCreateServer = require('http').createServer;
+
+require('http').createServer = function(handler) {
+ return originalCreateServer.call(this, async (req, res) => {
+  const pathname = new URL(
+   req.url, 'http://localhost'
+  ).pathname;
+
+  const assets = [
+   '/characters.png',
+   '/map.png',
+   '/perfumes.png',
+   '/effects.png'
+  ];
+
+  if (req.method === 'GET' && assets.includes(pathname)) {
+   require('fs').readFile(
+    __dirname + '/public' + pathname,
+    (err, data) => {
+     if (err) {
+      res.writeHead(404);
+      return res.end('Image not found');
+     }
+
+     res.writeHead(200, {
+      'Content-Type': 'image/png',
+      'Cache-Control': 'no-cache'
+     });
+
+     res.end(data);
+    }
+   );
+   return;
+  }
+
+  req.url = pathname;
+  return handler(req, res);
+ });
+};
+
+// 기존 서버 코드 유지const http = require('http');
 const fs = require('fs');
 const crypto = require('crypto');
 
