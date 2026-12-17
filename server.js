@@ -1,3 +1,4 @@
+const http = require('http');
 // V4.3 GRAPHIC UPDATE
 const originalCreateServer = require('http').createServer;
 
