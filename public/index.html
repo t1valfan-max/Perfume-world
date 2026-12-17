@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>향기의 전쟁 V4.1</title>
+<title>향기의 전쟁 V4.2</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
@@ -58,16 +58,19 @@ h1,h2,p{margin:6px}
 <div id="home" class="overlay">
 <div class="panel">
 <h1>🌿 향기의 전쟁</h1>
-<p class="subtitle">PERFUME WORLD V4.1</p>
-<p>SEOUL SERVER · SMOOTH UPDATE</p>
+<p class="subtitle">PERFUME WORLD V4.2</p>
+<p>SEOUL SERVER · SPEED UPDATE</p>
 <p>최대 4개 방 · 방당 7명</p>
 <div class="guide">
 <div><b>🕹️</b>캐릭터 이동</div>
-<div><b>💨</b>기본 공격 5초</div>
+<div><b>💨</b>기본 공격 1초</div>
 <div><b>✋</b>아이템 줍기</div>
 <div><b>🧪</b>특수 향수 공격</div>
 </div>
-<p style="font-size:12px">60초마다 향수 등장! 쓰러지면 퀴즈 5문제 중 3개를 맞혀 부활하세요.</p>
+<p style="font-size:12px">
+60초마다 향수 등장!
+쓰러지면 퀴즈 5문제 중 3개를 맞혀 부활하세요.
+</p>
 <input id="name" maxlength="12" placeholder="닉네임">
 <button id="create" disabled>방 만들기</button>
 <br>
@@ -130,13 +133,13 @@ const db=window.supabase.createClient(
 );
 
 const $=id=>document.getElementById(id);
-
 const c=$('game');
 const g=c.getContext('2d',{alpha:false});
 
 const W=1600;
 const H=1000;
 const SPEED=190;
+const ATTACK_COOLDOWN=1000;
 
 const scents=[
 '헤스페리데스',
@@ -225,7 +228,6 @@ $('hurt').className='';
 }
 
 async function init(){
-
 try{
 
 const {data,error}=await db.auth.getSession();
@@ -233,17 +235,13 @@ const {data,error}=await db.auth.getSession();
 if(error)throw error;
 
 if(!data.session){
-
 const a=await db.auth.signInAnonymously();
-
 if(a.error)throw a.error;
-
 }
 
 const current=await rpc('game_action');
 
 $('connection').textContent='🟢 서울 서버 연결 완료';
-
 $('create').disabled=false;
 $('join').disabled=false;
 
@@ -253,17 +251,12 @@ update(current);
 }
 
 }catch(e){
-
 $('connection').textContent='🔴 연결 실패: '+e.message;
-
 }
-
 }
 
 async function enter(create){
-
 if(busy)return;
-
 busy=true;
 
 try{
@@ -281,56 +274,40 @@ create?{p_name:name}:{p_name:name,p_code:code}
 );
 
 active=true;
-
 update(await rpc('game_action'));
 
 }catch(e){
-
 msg(e.message);
-
 }finally{
-
 busy=false;
-
 }
-
 }
 
 $('create').onclick=()=>enter(true);
 $('join').onclick=()=>enter(false);
 
 $('copy').onclick=async()=>{
-
 try{
-
 await navigator.clipboard.writeText(s.code);
 msg('방 코드 복사 완료');
-
 }catch{
-
 prompt('방 코드',s.code);
-
 }
-
 };
 
 function enqueue(a){
-
 if(queue.length<4&&!queue.includes(a)){
 queue.push(a);
 }
-
 }
 
 $('start').onclick=()=>enqueue('start');
 $('leave').onclick=()=>enqueue('leave');
 
 $('exit').onclick=()=>{
-
 if(confirm('방에서 나갈까요?')){
 enqueue('leave');
 }
-
 };
 
 function movement(){
@@ -351,21 +328,17 @@ y/=d;
 }
 
 return {x,y};
-
 }
 
 function update(n){
 
 if(!n||n.closed){
-
 reset();
 msg('방이 삭제되었거나 연결이 종료되었습니다.');
 return;
-
 }
 
 const old=s;
-
 s=n;
 
 const p=me();
@@ -392,14 +365,12 @@ $('members').replaceChildren(
 ...s.players.map(v=>{
 
 const d=document.createElement('div');
-
 d.className='member';
 
 d.textContent=v.nickname+
 (v.id===p.id?' (나)':'');
 
 return d;
-
 })
 );
 
@@ -411,14 +382,11 @@ $('waiting').textContent=s.host
 :'방장이 시작할 때까지 기다려주세요.';
 
 return;
-
 }
 
 if(old?.status!=='playing'){
-
 visuals.clear();
 cameraReady=false;
-
 }
 
 const ids=new Set(s.players.map(v=>v.id));
@@ -430,7 +398,6 @@ if(!ids.has(id))visuals.delete(id);
 for(const v of s.players){
 
 const b=old?.players.find(a=>a.id===v.id);
-
 let z=visuals.get(v.id);
 
 if(!z||(b?.dead&&!v.dead)){
@@ -473,9 +440,7 @@ $('hurt').classList.add('flash');
 navigator.vibrate?.(70);
 
 }
-
 }
-
 }
 
 $('hurt').classList.toggle(
@@ -483,16 +448,11 @@ $('hurt').classList.toggle(
 );
 
 if(p.dead){
-
 dx=dy=0;
 keys.clear();
-
 }else{
-
 quiz=null;
-
 }
-
 }
 
 async function loadQuiz(){
@@ -502,7 +462,6 @@ if(quiz)return;
 quiz=await rpc('get_revive_quiz');
 
 const panel=$('quizPanel');
-
 panel.replaceChildren();
 
 const h=document.createElement('h2');
@@ -515,9 +474,7 @@ panel.append(h);
 quiz.questions.forEach((q,i)=>{
 
 const d=document.createElement('div');
-
 d.className='question';
-
 d.textContent=(i+1)+'. '+q.question;
 
 q.choices.forEach((v,j)=>{
@@ -535,16 +492,14 @@ d.append(l);
 });
 
 panel.append(d);
-
 });
 
 const b=document.createElement('button');
-
 b.textContent='부활 도전 (3/5)';
 
 b.onclick=async()=>{
 
-if(busy)return;
+if(busy||!quiz)return;
 
 const a=quiz.questions.map((_,i)=>
 document.querySelector(
@@ -553,13 +508,12 @@ document.querySelector(
 );
 
 if(!a.every(Boolean)){
-
 msg('모든 문제에 답해주세요.');
 return;
-
 }
 
 busy=true;
+b.disabled=true;
 
 try{
 
@@ -579,30 +533,23 @@ update(await rpc('game_action'));
 if(me()?.dead)await loadQuiz();
 
 }catch(e){
-
 msg(e.message);
-
 }finally{
-
 busy=false;
-
+b.disabled=false;
 }
-
 };
 
 const l=document.createElement('button');
-
 l.textContent='방 나가기';
 l.onclick=()=>enqueue('leave');
 
 panel.append(b,l);
-
 }
 
 async function tick(){
 
 if(!active||busy)return;
-
 busy=true;
 
 try{
@@ -610,19 +557,15 @@ try{
 let a=queue.shift();
 
 if(a==='leave'){
-
 await rpc('leave_room');
 reset();
 return;
-
 }
 
 if(a==='start'){
-
 await rpc('start_game');
 update(await rpc('game_action'));
 return;
-
 }
 
 const m=movement();
@@ -648,18 +591,13 @@ await loadQuiz();
 }catch(e){
 
 if(Date.now()-errorAt>3000){
-
 msg(e.message);
 errorAt=Date.now();
-
 }
 
 }finally{
-
 busy=false;
-
 }
-
 }
 
 setInterval(tick,250);
@@ -677,10 +615,8 @@ const m=r.width*.32;
 const d=Math.hypot(x,y);
 
 if(d>m){
-
 x*=m/d;
 y*=m/d;
-
 }
 
 dx=x/m;
@@ -688,35 +624,24 @@ dy=y/m;
 
 $('stick').style.transform=
 `translate(${x}px,${y}px)`;
-
 }
 
 joy.onpointerdown=e=>{
-
 if(pointer!==null)return;
-
 pointer=e.pointerId;
 joy.setPointerCapture(pointer);
-
 moveJoy(e);
-
 };
 
 joy.onpointermove=e=>{
-
 if(e.pointerId===pointer)moveJoy(e);
-
 };
 
 function stopJoy(e){
-
 if(e&&e.pointerId!==pointer)return;
-
 pointer=null;
 dx=dy=0;
-
 $('stick').style.transform='';
-
 }
 
 joy.onpointerup=stopJoy;
@@ -724,11 +649,17 @@ joy.onpointercancel=stopJoy;
 joy.onlostpointercapture=stopJoy;
 
 addEventListener('blur',()=>{
-
 stopJoy();
 keys.clear();
-
 });
+
+function cooldown(p){
+return p.last_attack_at
+?Math.max(0,
+Date.parse(p.last_attack_at)+ATTACK_COOLDOWN-Date.now()
+)
+:0;
+}
 
 function spray(special){
 
@@ -738,11 +669,7 @@ if(!p||p.dead)return;
 
 if(special&&p.item==null)return;
 
-const cd=p.last_attack_at
-?Date.parse(p.last_attack_at)+5000-Date.now()
-:0;
-
-if(!special&&cd>0)return;
+if(!special&&cooldown(p)>0)return;
 
 const action=special?'special':'attack';
 
@@ -777,34 +704,24 @@ const d=Math.hypot(x,y)||1;
 for(let i=0;i<40;i++){
 
 particles.push({
-
 x:z.x,
 y:z.y-8,
-
 vx:x/d*(70+Math.random()*160)
 +(Math.random()-.5)*90,
-
 vy:y/d*(70+Math.random()*160)
 +(Math.random()-.5)*90,
-
 color:special?colors[p.item]:'#effaff',
-
 t:performance.now(),
-
 life:450+Math.random()*250
-
 });
 
 }
 
 if(particles.length>180){
-
 particles=particles.slice(-180);
-
 }
 
 enqueue(action);
-
 }
 
 $('attack').onclick=()=>spray(false);
@@ -816,10 +733,8 @@ addEventListener('keydown',e=>{
 if(s?.status!=='playing'||me()?.dead)return;
 
 if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)){
-
 keys.add(e.key);
 e.preventDefault();
-
 }
 
 if(e.repeat)return;
@@ -831,34 +746,24 @@ if(e.key==='c')enqueue('pickup');
 });
 
 addEventListener('keyup',e=>{
-
 keys.delete(e.key);
-
 });
 
 function rect(x,y,w,h,color){
-
 g.fillStyle=color;
-
 g.fillRect(
 Math.round(x),
 Math.round(y),
 w,h
 );
-
 }
 
 function text(t,x,y,color='#fff'){
-
 g.fillStyle=color;
 g.font='bold 10px monospace';
 g.textAlign='center';
-
 g.fillText(t,x,y);
-
 }
-
-/* 맵을 한 번만 생성하여 저장 */
 
 const map=document.createElement('canvas');
 
@@ -868,23 +773,17 @@ map.height=H;
 const mg=map.getContext('2d',{alpha:false});
 
 function mr(x,y,w,h,color){
-
 mg.fillStyle=color;
 mg.fillRect(x,y,w,h);
-
 }
 
 function buildMap(){
 
 for(let x=0;x<W;x+=32){
-
 for(let y=0;y<H;y+=32){
-
 mr(x,y,32,32,
 ((x+y)/32)%2?'#73945c':'#789960');
-
 }
-
 }
 
 mr(0,0,W,12,'#435d3b');
@@ -898,13 +797,9 @@ const x=(i*173+55)%1540+30;
 const y=(i*277+70)%940+30;
 
 mr(x-12,y+8,24,5,'#64834e');
-
 mr(x-3,y,7,15,'#79553a');
-
 mr(x-14,y-18,28,22,'#355e3b');
-
 mr(x-10,y-24,20,13,'#47784a');
-
 mr(x-7,y-21,9,5,'#5b8d50');
 
 }
@@ -918,12 +813,9 @@ mr(x,y,2,5,'#5c844a');
 mr(x+3,y+2,2,3,'#8cab67');
 
 }
-
 }
 
 buildMap();
-
-/* 이동 예측 및 위치 보간 */
 
 function updateVisuals(dt){
 
@@ -968,7 +860,6 @@ z.y+=(z.ty-z.y)*k;
 
 z.x=clamp(z.x,25,W-25);
 z.y=clamp(z.y,25,H-25);
-
 z.moving=moving;
 
 }else{
@@ -979,9 +870,7 @@ z.x+=(z.tx-z.x)*k;
 z.y+=(z.ty-z.y)*k;
 
 }
-
 }
-
 }
 
 function drawPlayer(v,z,now){
@@ -999,39 +888,29 @@ rect(x-9,y-12,18,19,
 v.id===s.my_id?'#77d9ff':'#e6aa75');
 
 rect(x-6,y-20,12,10,'#ffe0bd');
-
 rect(x-6,y-22,12,4,'#47382e');
-
 rect(x-4,y-16,2,2,'#493b29');
-
 rect(x+3,y-16,2,2,'#493b29');
 
 rect(x-8,y+7+step,6,7,'#293b45');
-
 rect(x+2,y+7-step,6,7,'#293b45');
 
 rect(x-15,y-29,30,4,'#713b3b');
-
 rect(x-15,y-29,30*v.hp/100,4,'#8df477');
 
 text(v.nickname,x,y-34);
 
 if(v.item!=null){
-
 rect(x+10,y-6,5,9,colors[v.item]);
-
 }
-
 }
 
 function updateHud(p,now){
 
 if(now-lastHud<100)return;
-
 lastHud=now;
 
 $('hp').textContent='HP '+p.hp+'/100';
-
 $('hpfill').style.width=p.hp+'%';
 
 $('room').textContent=
@@ -1043,14 +922,11 @@ const remaining=Math.max(0,Math.ceil(
 
 $('timer').textContent='아이템 '+remaining+'초';
 
-const cd=p.last_attack_at
-?Math.max(0,Math.ceil(
-(Date.parse(p.last_attack_at)+5000-Date.now())/1000
-))
-:0;
+const cd=cooldown(p);
 
-$('attack').textContent=
-cd?'💨 '+cd+'초':'💨 기본 공격';
+$('attack').textContent=cd>0
+?'💨 '+(cd/1000).toFixed(1)+'초'
+:'💨 기본 공격';
 
 $('attack').disabled=cd>0;
 
@@ -1058,7 +934,6 @@ $('special').textContent=
 p.item==null?'🧪 아이템 없음':'🧪 '+scents[p.item];
 
 $('special').disabled=p.item==null;
-
 }
 
 function draw(now){
@@ -1066,7 +941,6 @@ function draw(now){
 requestAnimationFrame(draw);
 
 const dt=Math.min(.05,(now-last)/1000);
-
 last=now;
 
 fpsFrames++;
@@ -1090,7 +964,6 @@ g.fillStyle='#547b4c';
 g.fillRect(0,0,c.width,c.height);
 
 return;
-
 }
 
 updateVisuals(dt);
@@ -1210,7 +1083,6 @@ v.y-20-(now-v.t)/25,
 }
 
 g.globalAlpha=1;
-
 g.restore();
 
 updateHud(p,now);
@@ -1218,9 +1090,8 @@ updateHud(p,now);
 }
 
 requestAnimationFrame(draw);
-
 init();
 
 </script>
 </body>
-</html>
+  </html>
