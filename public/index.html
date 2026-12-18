@@ -1618,3 +1618,360 @@ reset=function(){
 };
 
   </script>
+<script>
+// V4.5.1 COLLISION & ROOM UPDATE
+
+document.title='향기의 전쟁 V4.5.1';
+
+document.querySelector('.subtitle').textContent=
+'PERFUME WORLD V4.5.1';
+
+document.querySelector('.subtitle')
+.nextElementSibling.textContent=
+'SEOUL SERVER · COLLISION UPDATE';
+
+// 구조물 충돌 좌표
+
+const gardenWalls451=[
+
+ [0,0,240,215],
+ [1290,0,1536,215],
+ [0,675,232,905],
+ [1300,675,1536,905],
+
+ [230,0,485,92],
+ [1050,0,1300,92],
+ [165,860,270,950],
+ [400,875,485,950],
+ [1040,875,1130,950],
+ [1260,855,1370,950],
+
+ [245,75,275,145],
+ [1260,75,1290,145],
+
+ [490,15,545,140],
+ [985,15,1045,140],
+ [485,780,550,897],
+ [985,780,1045,897],
+
+ [595,48,630,146],
+ [905,48,940,146],
+ [595,798,630,897],
+ [905,798,940,897],
+
+ [365,112,468,180],
+ [1065,112,1168,180],
+ [365,768,468,838],
+ [1065,768,1168,838],
+
+ [650,0,880,65],
+ [650,55,715,153],
+ [820,55,880,153],
+
+ [650,790,880,850],
+ [650,840,715,950],
+ [820,840,880,950],
+
+ [0,340,180,530],
+ [1350,340,1536,530],
+
+ [235,225,342,320],
+ [1190,225,1300,320],
+ [235,620,342,720],
+ [1190,620,1300,720],
+
+ [270,315,306,410],
+ [1230,315,1265,410],
+ [270,505,306,602],
+ [1230,505,1265,602],
+
+ [368,275,495,363],
+ [430,225,563,296],
+ [490,290,555,383],
+
+ [975,225,1105,296],
+ [1040,275,1167,363],
+ [980,290,1045,383],
+
+ [368,572,495,663],
+ [430,635,563,720],
+ [490,550,555,640],
+
+ [975,635,1105,720],
+ [1040,572,1167,663],
+ [980,550,1045,640],
+
+ [270,100,310,145],
+ [1220,100,1260,145],
+ [110,250,168,300],
+ [1365,250,1425,300],
+ [85,580,145,630],
+ [1385,580,1445,630],
+ [265,810,310,855],
+ [1220,810,1270,855],
+ [845,190,905,240]
+
+];
+
+// 이동 가능 위치 확인
+
+function gardenClear451(x,y){
+
+ if(!Number.isFinite(x)||
+ !Number.isFinite(y))return false;
+
+ if(x<65||x>1535||
+ y<75||y>935)return false;
+
+ const px=x*.96;
+ const py=y*.96;
+
+ // 중앙 분수대
+
+ const fountain=
+ ((px-768)/184)**2+
+ ((py-485)/170)**2;
+
+ if(fountain<=1)return false;
+
+ // 나머지 구조물
+
+ for(const b of gardenWalls451){
+
+  if(
+   px>=b[0]-10&&
+   px<=b[2]+10&&
+   py>=b[1]-6&&
+   py<=b[3]+32
+  ){
+   return false;
+  }
+
+ }
+
+ return true;
+}
+
+// 이동 경로 전체 검사
+
+function gardenPath451(ax,ay,bx,by){
+
+ const distance=Math.hypot(
+  bx-ax,by-ay
+ );
+
+ const steps=Math.max(
+  1,Math.ceil(distance/2)
+ );
+
+ for(let i=0;i<=steps;i++){
+
+  const x=ax+(bx-ax)*i/steps;
+  const y=ay+(by-ay)*i/steps;
+
+  if(!gardenClear451(x,y)){
+   return false;
+  }
+
+ }
+
+ return true;
+}
+
+// 구조물 옆 이동 허용
+
+function gardenMove451(x,y,nx,ny){
+
+ if(gardenPath451(x,y,nx,ny)){
+  return {x:nx,y:ny};
+ }
+
+ if(gardenPath451(x,y,nx,y)){
+  return {x:nx,y:y};
+ }
+
+ if(gardenPath451(x,y,x,ny)){
+  return {x:x,y:ny};
+ }
+
+ return {x,y};
+}
+
+// 화면 이동 충돌 판정
+
+updateVisuals=function(dt){
+
+ const p=me();
+
+ if(!p||!s)return;
+
+ const m=movement();
+
+ for(const v of s.players){
+
+  const z=visuals.get(v.id);
+
+  if(!z)continue;
+
+  // 서버의 안전한 위치로 복구
+
+  if(!gardenClear451(z.x,z.y)){
+
+   if(gardenClear451(z.tx,z.ty)){
+    z.x=z.tx;
+    z.y=z.ty;
+   }
+
+   continue;
+  }
+
+  if(v.id===p.id&&!v.dead){
+
+   const moving=Boolean(m.x||m.y);
+
+   const next=gardenMove451(
+    z.x,z.y,
+    z.x+m.x*SPEED*dt,
+    z.y+m.y*SPEED*dt
+   );
+
+   z.x=next.x;
+   z.y=next.y;
+
+   const distance=Math.hypot(
+    z.tx-z.x,z.ty-z.y
+   );
+
+   if(distance>120&&
+   gardenClear451(z.tx,z.ty)){
+
+    z.x=z.tx;
+    z.y=z.ty;
+
+   }else{
+
+    const k=1-Math.exp(
+     -(moving?3:14)*dt
+    );
+
+    const corrected=gardenMove451(
+     z.x,z.y,
+     z.x+(z.tx-z.x)*k,
+     z.y+(z.ty-z.y)*k
+    );
+
+    z.x=corrected.x;
+    z.y=corrected.y;
+   }
+
+   z.moving=moving;
+
+   if(moving){
+    z.dir=direction(m.x,m.y);
+   }
+
+  }else{
+
+   const k=1-Math.exp(-12*dt);
+
+   const next=gardenMove451(
+    z.x,z.y,
+    z.x+(z.tx-z.x)*k,
+    z.y+(z.ty-z.y)*k
+   );
+
+   z.x=next.x;
+   z.y=next.y;
+
+   // 다른 참가자가 모서리에
+   // 계속 걸려 보이는 현상 방지
+
+   if(
+    Math.hypot(z.tx-z.x,z.ty-z.y)>20&&
+    !gardenPath451(z.x,z.y,z.tx,z.ty)&&
+    gardenClear451(z.tx,z.ty)
+   ){
+    z.x=z.tx;
+    z.y=z.ty;
+   }
+
+  }
+
+ }
+
+};
+
+// 방장 퇴장 및 방 삭제 처리
+
+const previousUpdate451=update;
+
+update=function(n){
+
+ if(n&&n.closed){
+
+  const wasInRoom=active&&Boolean(s);
+
+  reset();
+
+  $('quizPanel').replaceChildren();
+  $('death').hidden=true;
+  $('lobby').hidden=true;
+  $('controls').hidden=true;
+  $('hud').hidden=true;
+  $('home').hidden=false;
+
+  if(wasInRoom){
+
+   msg(
+    '방장이 퇴장했거나 방이 종료되었습니다.'
+   );
+
+  }
+
+  return;
+ }
+
+ previousUpdate451(n);
+
+};
+
+// 방장 퇴장 확인 메시지
+
+function leaveConfirm451(){
+
+ const message=s?.host
+ ?'방장이 나가면 모든 참가자의 게임이 종료됩니다. 나갈까요?'
+ :'방에서 나갈까요?';
+
+ if(confirm(message)){
+  enqueue('leave');
+ }
+
+}
+
+$('leave').onclick=leaveConfirm451;
+$('exit').onclick=leaveConfirm451;
+
+// 방 초기화 보강
+
+const previousReset451=reset;
+
+reset=function(){
+
+ previousReset451();
+
+ $('quizPanel').replaceChildren();
+ $('death').hidden=true;
+
+ pointer=null;
+ dx=0;
+ dy=0;
+
+ keys.clear();
+
+ $('stick').style.transform='';
+ c.style.transform='';
+
+};
+
+</script>
