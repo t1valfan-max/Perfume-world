@@ -2467,3 +2467,620 @@ reset = function(){
 };
 
 </script>
+<script>
+// V4.7 FINAL UI UPDATE
+
+document.title = 'PERFUME WORLD V4.7';
+
+// =================================
+// FPS 표시 제거
+// =================================
+
+function hideFPS47(){
+
+ const nodes = document.querySelectorAll(
+  '#fps, #fpsText, #fpsLabel, #fpsValue, #hud span, #hud div'
+ );
+
+ for(const el of nodes){
+
+  if(
+   el.children.length === 0 &&
+   (
+    /^FPS\b/i.test(el.textContent.trim()) ||
+    /^\d+\s*FPS$/i.test(el.textContent.trim()) ||
+    /^fps/i.test(el.id)
+   )
+  ){
+   el.style.display = 'none';
+  }
+
+ }
+
+}
+
+// =================================
+// 보조 아이템 배경 제거
+// =================================
+
+drawSupport46 = function(item,now){
+
+ const k = Number(item.kind);
+
+ if(k<0 || k>2) return;
+
+ const x = item.x;
+ const y = item.y;
+ const bob = Math.sin(now/350+x)*4;
+
+ g.save();
+
+ g.fillStyle = 'rgba(0,0,0,.15)';
+ g.beginPath();
+ g.ellipse(x,y+8,14,5,0,0,Math.PI*2);
+ g.fill();
+
+ g.translate(x,y+bob-10);
+
+ g.shadowColor = supportColors46[k];
+ g.shadowBlur = 10;
+
+ g.font = '32px sans-serif';
+ g.textAlign = 'center';
+ g.textBaseline = 'middle';
+
+ g.fillText(supportIcons46[k],0,0);
+
+ g.shadowBlur = 0;
+
+ g.font = 'bold 11px sans-serif';
+ g.lineWidth = 3;
+ g.strokeStyle = '#352b38';
+ g.fillStyle = '#ffffff';
+
+ g.strokeText(supportNames46[k],0,27);
+ g.fillText(supportNames46[k],0,27);
+
+ g.restore();
+
+};
+
+// =================================
+// 통합 보급 정보
+// =================================
+
+const supply47 = document.createElement('div');
+
+supply47.style.cssText = `
+ position:fixed;
+ top:95px;
+ left:8px;
+ min-width:130px;
+ padding:8px 11px;
+ border:1px solid #e5d7b7;
+ border-radius:12px;
+ background:rgba(30,35,30,.88);
+ color:white;
+ font-size:12px;
+ line-height:1.8;
+ pointer-events:none;
+ z-index:18;
+ display:none;
+`;
+
+document.body.appendChild(supply47);
+
+const supplyStyle47 = document.createElement('style');
+
+supplyStyle47.textContent = `
+ #fps,#fpsText,#fpsLabel,#fpsValue{
+  display:none!important;
+ }
+`;
+
+document.head.appendChild(supplyStyle47);
+
+// =================================
+// 미니맵 및 순위표
+// =================================
+
+const panel47 = document.createElement('div');
+
+panel47.style.cssText = `
+ position:fixed;
+ top:8px;
+ right:8px;
+ width:135px;
+ z-index:18;
+ display:none;
+ color:white;
+ font-family:sans-serif;
+`;
+
+panel47.innerHTML = `
+ <div style="
+ background:rgba(30,35,30,.88);
+ border:2px solid #e5d7b7;
+ border-radius:12px;
+ padding:5px;
+ ">
+
+ <canvas id="minimap47"
+ width="260" height="162"
+ style="
+ width:100%;
+ display:block;
+ border-radius:6px;
+ "></canvas>
+
+ <div id="stats47" style="
+ text-align:center;
+ font-size:11px;
+ font-weight:bold;
+ line-height:1.8;
+ "></div>
+
+ </div>
+
+ <button id="rankButton47" style="
+ width:100%;
+ margin-top:5px;
+ padding:7px;
+ background:#ead3a5;
+ color:#503a27;
+ border:0;
+ border-radius:9px;
+ font-size:12px;
+ font-weight:bold;
+ ">
+ 🏆 실시간 순위표 ▼
+ </button>
+
+ <div id="rankList47" style="
+ display:none;
+ margin-top:4px;
+ padding:6px;
+ background:rgba(30,30,35,.94);
+ border:1px solid #d8c5a3;
+ border-radius:10px;
+ max-height:35vh;
+ overflow-y:auto;
+ "></div>
+`;
+
+document.body.appendChild(panel47);
+
+const mini47 =
+ document.getElementById('minimap47');
+
+const mg47 = mini47.getContext('2d');
+
+const stats47 =
+ document.getElementById('stats47');
+
+const rankButton47 =
+ document.getElementById('rankButton47');
+
+const rankList47 =
+ document.getElementById('rankList47');
+
+let rankOpen47 = false;
+
+rankButton47.onclick = function(){
+
+ rankOpen47 = !rankOpen47;
+
+ rankList47.style.display =
+  rankOpen47 ? 'block' : 'none';
+
+ rankButton47.textContent =
+  rankOpen47
+  ? '🏆 실시간 순위표 ▲'
+  : '🏆 실시간 순위표 ▼';
+
+};
+
+// =================================
+// 미니맵
+// =================================
+
+function dot47(x,y,color,size){
+
+ if(!Number.isFinite(Number(x)) ||
+    !Number.isFinite(Number(y))) return;
+
+ mg47.fillStyle = color;
+
+ mg47.beginPath();
+
+ mg47.arc(
+  x/W*mini47.width,
+  y/H*mini47.height,
+  size,0,Math.PI*2
+ );
+
+ mg47.fill();
+
+}
+
+function drawMinimap47(){
+
+ mg47.clearRect(
+  0,0,mini47.width,mini47.height
+ );
+
+ mg47.fillStyle = '#799866';
+
+ mg47.fillRect(
+  0,0,mini47.width,mini47.height
+ );
+
+ if(assets.map &&
+    assets.map.complete &&
+    assets.map.naturalWidth>0){
+
+  mg47.drawImage(
+   assets.map,
+   0,0,
+   mini47.width,
+   mini47.height
+  );
+
+ }
+
+ for(const item of (s.items || [])){
+  dot47(item.x,item.y,'#d084ff',3);
+ }
+
+ for(const item of (s.support_items || [])){
+  dot47(item.x,item.y,'#ffe64d',3);
+ }
+
+ for(const p of (s.players || [])){
+
+  if(p.dead || p.id===s.my_id) continue;
+
+  const z = visuals.get(p.id) || p;
+
+  dot47(z.x,z.y,'#ff4141',4);
+
+ }
+
+ const p = me();
+
+ if(p && !p.dead){
+
+  const z = visuals.get(p.id) || p;
+
+  dot47(z.x,z.y,'#ffffff',6);
+  dot47(z.x,z.y,'#28ff75',4);
+
+ }
+
+}
+
+// =================================
+// 실시간 순위 계산
+// =================================
+
+function ranking47(){
+
+ const players = [...(s.players || [])];
+
+ players.sort((a,b)=>
+  (Number(b.kills)||0) -
+  (Number(a.kills)||0)
+  ||
+  (Number(b.hp)||0) -
+  (Number(a.hp)||0)
+ );
+
+ let previous = null;
+ let rank = 0;
+
+ return players.map((p,i)=>{
+
+  const kills = Number(p.kills)||0;
+  const hp = Number(p.hp)||0;
+
+  if(
+   !previous ||
+   previous.kills !== kills ||
+   previous.hp !== hp
+  ){
+   rank = i+1;
+  }
+
+  previous = {kills,hp};
+
+  return {...p,rank,kills,hp};
+
+ });
+
+}
+
+// =================================
+// 순위표 표시
+// =================================
+
+let rankSignature47 = '';
+
+function renderRanking47(players){
+
+ const signature = JSON.stringify(
+  players.map(p=>[
+   p.id,p.nickname,p.rank,
+   p.kills,p.hp,p.dead
+  ])
+ );
+
+ if(signature === rankSignature47) return;
+
+ rankSignature47 = signature;
+
+ rankList47.replaceChildren();
+
+ for(const p of players){
+
+  const mine = p.id===s.my_id;
+
+  const row = document.createElement('div');
+
+  row.style.cssText = `
+   padding:5px;
+   margin-bottom:4px;
+   border-radius:6px;
+   font-size:11px;
+   background:${
+    mine
+    ? 'rgba(65,190,100,.28)'
+    : 'rgba(255,255,255,.06)'
+   };
+  `;
+
+  const line = document.createElement('div');
+
+  line.style.cssText = `
+   display:flex;
+   justify-content:space-between;
+   align-items:center;
+   gap:4px;
+  `;
+
+  const name = document.createElement('span');
+
+  const medal =
+   p.rank===1 ? '🥇' :
+   p.rank===2 ? '🥈' :
+   p.rank===3 ? '🥉' :
+   p.rank+'위';
+
+  name.textContent =
+   medal+' '+p.nickname+(mine?' (나)':'');
+
+  name.style.cssText = `
+   overflow:hidden;
+   text-overflow:ellipsis;
+   white-space:nowrap;
+  `;
+
+  const kills = document.createElement('b');
+
+  kills.textContent = p.kills+'킬';
+  kills.style.color = '#ffe19b';
+  kills.style.flexShrink = '0';
+
+  line.append(name,kills);
+  row.appendChild(line);
+
+  const hpBg = document.createElement('div');
+
+  hpBg.style.cssText = `
+   height:4px;
+   margin-top:4px;
+   border-radius:4px;
+   background:#ffffff25;
+   overflow:hidden;
+  `;
+
+  const hpBar = document.createElement('div');
+
+  hpBar.style.cssText = `
+   height:100%;
+   width:${Math.max(0,Math.min(100,p.hp))}%;
+   background:${
+    p.hp>50 ? '#6be58c' :
+    p.hp>25 ? '#ffce55' :
+    '#ff6262'
+   };
+  `;
+
+  hpBg.appendChild(hpBar);
+  row.appendChild(hpBg);
+
+  const status = document.createElement('div');
+
+  status.style.cssText = `
+   font-size:9px;
+   color:#dddddd;
+   margin-top:3px;
+  `;
+
+  status.textContent =
+   p.dead ? '부활 대기' : 'HP '+p.hp;
+
+  row.appendChild(status);
+  rankList47.appendChild(row);
+
+ }
+
+}
+
+// =================================
+// 기존 보급 표시 숨기기
+// =================================
+
+supportHud46.style.setProperty(
+ 'display','none','important'
+);
+
+function hideOldSupply47(){
+
+ const nodes = document.querySelectorAll(
+  '#timer,#itemTimer,#spawnTimer,#hud span,#hud div'
+ );
+
+ for(const el of nodes){
+
+  if(el.children.length>0) continue;
+
+  const value = el.textContent.trim();
+
+  if(
+   /^(다음\s*)?(향수|아이템|보급)\s*(생성|등장)?\s*[:：]/.test(value) ||
+   /^(다음\s*)?보급\s+\d/.test(value)
+  ){
+   el.style.display = 'none';
+  }
+
+ }
+
+}
+
+// =================================
+// 통합 HUD 갱신
+// =================================
+
+setInterval(()=>{
+
+ hideFPS47();
+ hideOldSupply47();
+
+ const p = me();
+
+ if(!active || !s ||
+    s.status!=='playing' || !p){
+
+  panel47.style.display = 'none';
+  supply47.style.display = 'none';
+
+  return;
+
+ }
+
+ panel47.style.display = 'block';
+ supply47.style.display = 'block';
+
+ const perfumeTime =
+  remaining46(s.next_item_at);
+
+ const supportTime =
+  remaining46(s.next_support_at);
+
+ const shield =
+  remaining46(p.shield_until);
+
+ const speed =
+  remaining46(p.speed_until);
+
+ let info = `
+  <b style="color:#ffe4b2">
+   📦 다음 보급
+  </b>
+
+  <div style="
+   border-top:1px solid #ffffff30;
+   margin-top:3px;
+   padding-top:3px;
+  ">
+
+   🧴 향수:
+   <b style="color:#dcb0ff">
+    ${perfumeTime}초
+   </b>
+
+  </div>
+
+  <div>
+
+   🎁 보조 아이템:
+   <b style="color:#ffe35c">
+    ${supportTime}초
+   </b>
+
+  </div>
+ `;
+
+ if(shield>0 && !p.dead){
+
+  info += `
+   <div style="color:#70d5ff">
+    🛡️ 보호막 ${shield}초
+   </div>
+  `;
+
+ }
+
+ if(speed>0 && !p.dead){
+
+  info += `
+   <div style="color:#ffdf50">
+    ⚡ 신속 ${speed}초
+   </div>
+  `;
+
+ }
+
+ supply47.innerHTML = info;
+
+ drawMinimap47();
+
+ const players = ranking47();
+
+ const alive = players.filter(
+  p=>!p.dead
+ ).length;
+
+ const mine = players.find(
+  p=>p.id===s.my_id
+ );
+
+ stats47.textContent =
+  '👥 '+alive+'/'+players.length+
+  '　⚔️ '+(mine?.kills||0)+'킬';
+
+ if(mine){
+  stats47.textContent += '　'+mine.rank+'위';
+ }
+
+ if(rankOpen47){
+  renderRanking47(players);
+ }
+
+},200);
+
+// =================================
+// 초기화
+// =================================
+
+const oldReset47 = reset;
+
+reset = function(){
+
+ oldReset47();
+
+ panel47.style.display = 'none';
+ supply47.style.display = 'none';
+
+ rankOpen47 = false;
+ rankSignature47 = '';
+
+ rankList47.replaceChildren();
+ rankList47.style.display = 'none';
+
+ rankButton47.textContent =
+  '🏆 실시간 순위표 ▼';
+
+};
+
+</script>
