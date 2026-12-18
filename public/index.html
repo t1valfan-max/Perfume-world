@@ -1065,3 +1065,143 @@ assets.characters.onload=buildCharacters;
 assets.characters.src='/characters.png?v=431';
 buildCharacters();
 </script>
+<script>
+// V4.4 GARDEN UPDATE
+
+document.title='향기의 전쟁 V4.4';
+
+document.querySelector('.subtitle').textContent=
+'PERFUME WORLD V4.4';
+
+document.querySelector('.subtitle').nextElementSibling.textContent=
+'SEOUL SERVER · GARDEN UPDATE';
+
+assets.map.src='/map.png?v=44';
+
+const gardenWalls=[
+ [620,340,980,655],
+ [0,0,245,225],
+ [1355,0,1600,225],
+ [0,700,245,1000],
+ [1355,700,1600,1000],
+ [375,115,490,190],
+ [1105,115,1220,190],
+ [375,795,490,875],
+ [1105,795,1220,875],
+ [245,235,355,330],
+ [1245,235,1355,330],
+ [245,645,355,745],
+ [1245,645,1355,745],
+ [380,280,580,400],
+ [445,225,590,315],
+ [1010,225,1155,315],
+ [1020,280,1220,400],
+ [380,575,580,670],
+ [445,650,590,750],
+ [1010,650,1155,750],
+ [1020,575,1220,670],
+ [0,350,190,550],
+ [1410,350,1600,550],
+ [675,0,750,155],
+ [850,0,925,155],
+ [675,825,750,1000],
+ [850,825,925,1000]
+];
+
+function gardenClear(x,y){
+ if(x<45||x>1555||
+    y<45||y>955)return false;
+
+ return !gardenWalls.some(b=>
+  x>=b[0]-8&&x<=b[2]+8&&
+  y>=b[1]-8&&y<=b[3]+8
+ );
+}
+
+function gardenPath(ax,ay,bx,by){
+ for(let i=0;i<=40;i++){
+  const t=i/40;
+
+  if(!gardenClear(
+   ax+(bx-ax)*t,
+   ay+(by-ay)*t
+  ))return false;
+ }
+
+ return true;
+}
+
+updateVisuals=function(dt){
+ const p=me();
+ if(!p)return;
+
+ const m=movement();
+
+ for(const v of s.players){
+  const z=visuals.get(v.id);
+  if(!z)continue;
+
+  if(v.id===p.id&&!v.dead){
+
+   let nx=z.x+m.x*SPEED*dt;
+   let ny=z.y+m.y*SPEED*dt;
+
+   if(gardenPath(z.x,z.y,nx,z.y)){
+    z.x=nx;
+   }
+
+   if(gardenPath(z.x,z.y,z.x,ny)){
+    z.y=ny;
+   }
+
+   const moving=Boolean(m.x||m.y);
+
+   const distance=Math.hypot(
+    z.tx-z.x,z.ty-z.y
+   );
+
+   if(distance>120||
+      !gardenClear(z.x,z.y)){
+    z.x=z.tx;
+    z.y=z.ty;
+   }else{
+    const k=1-Math.exp(
+     -(moving?3:14)*dt
+    );
+
+    nx=z.x+(z.tx-z.x)*k;
+    ny=z.y+(z.ty-z.y)*k;
+
+    if(gardenPath(z.x,z.y,nx,z.y)){
+     z.x=nx;
+    }
+
+    if(gardenPath(z.x,z.y,z.x,ny)){
+     z.y=ny;
+    }
+   }
+
+   z.moving=moving;
+
+   if(moving){
+    z.dir=direction(m.x,m.y);
+   }
+
+  }else{
+   const k=1-Math.exp(-12*dt);
+
+   const nx=z.x+(z.tx-z.x)*k;
+   const ny=z.y+(z.ty-z.y)*k;
+
+   if(gardenPath(z.x,z.y,nx,ny)){
+    z.x=nx;
+    z.y=ny;
+   }else{
+    z.x=z.tx;
+    z.y=z.ty;
+   }
+  }
+ }
+};
+
+</script>
