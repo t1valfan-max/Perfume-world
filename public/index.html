@@ -3084,3 +3084,66 @@ reset = function(){
 };
 
 </script>
+<script>
+// V4.7.1 UI FIX
+
+document.title = 'PERFUME WORLD V4.7.1';
+
+// 기존 보조 아이템 시간표 완전히 숨기기
+supportHud46.hidden = true;
+
+const fixStyle471 = document.createElement('style');
+
+fixStyle471.textContent = `
+ [hidden]{
+  display:none!important;
+ }
+
+ #minimap47{
+  position:static!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:8/5!important;
+  max-height:75px!important;
+  object-fit:contain!important;
+  display:block!important;
+ }
+
+ #rankList47{
+  max-height:30vh!important;
+  overflow-y:auto!important;
+ }
+`;
+
+document.head.appendChild(fixStyle471);
+
+// 미니맵 크기 축소
+panel47.style.width = '110px';
+panel47.style.top = '6px';
+panel47.style.right = '8px';
+panel47.style.maxHeight = 'none';
+
+rankButton47.style.fontSize = '10px';
+rankButton47.style.padding = '5px';
+
+stats47.style.fontSize = '10px';
+
+// 통합 보급창 크기 축소
+supply47.style.top = '80px';
+supply47.style.left = '8px';
+supply47.style.minWidth = '0';
+supply47.style.padding = '5px 8px';
+supply47.style.fontSize = '10px';
+supply47.style.lineHeight = '1.6';
+
+// 기존 보급창 및 FPS 숨김
+setInterval(()=>{
+
+ supportHud46.hidden = true;
+
+ hideFPS47();
+ hideOldSupply47();
+
+},200);
+
+</script>
