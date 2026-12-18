@@ -1042,3 +1042,26 @@ init();
 </script>
 </body>
 </html>
+<script>
+characterSprite = function(ctx,type,dir,frame,x,y,w,h){
+ const img=assets.characters;
+ if(!ready(img))return false;
+
+ const sw=img.naturalWidth/16;
+ const sh=img.naturalHeight/6;
+
+ ctx.drawImage(
+ img,
+ (dir*4+frame)*sw,
+ type*sh,
+ sw,sh,
+ x,y,w,h
+ );
+
+ return true;
+};
+
+assets.characters.onload=buildCharacters;
+assets.characters.src='/characters.png?v=431';
+buildCharacters();
+</script>
