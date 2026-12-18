@@ -2148,3 +2148,322 @@ reset = function(){
 };
 
   </script>
+<script>
+// V4.6 ITEM UPDATE
+
+document.title = 'PERFUME WORLD V4.6';
+
+const supportNames46 = [
+ '체력 회복',
+ '보호막',
+ '신속'
+];
+
+const supportIcons46 = ['❤️','🛡️','⚡'];
+
+const supportColors46 = [
+ '#ff627d',
+ '#62baff',
+ '#ffd84d'
+];
+
+const supportHud46 = document.createElement('div');
+
+supportHud46.style.cssText = `
+ position:fixed;
+ top:95px;
+ left:10px;
+ padding:8px 12px;
+ border-radius:12px;
+ background:rgba(35,28,42,.8);
+ color:white;
+ font-size:12px;
+ line-height:1.8;
+ pointer-events:none;
+ z-index:14;
+ display:none;
+`;
+
+document.body.appendChild(supportHud46);
+
+function remaining46(value){
+ if(!value) return 0;
+ return Math.max(
+  0,
+  Math.ceil((Date.parse(value)-Date.now())/1000)
+ );
+}
+
+// 보조 아이템 그리기
+
+function drawSupport46(item,now){
+
+ const k = Number(item.kind);
+
+ if(k < 0 || k > 2) return;
+
+ const x = item.x;
+ const y = item.y;
+ const bob = Math.sin(now/350+x)*4;
+
+ g.save();
+
+ g.fillStyle = 'rgba(0,0,0,.2)';
+ g.beginPath();
+ g.ellipse(x,y+8,17,7,0,0,Math.PI*2);
+ g.fill();
+
+ g.translate(x,y+bob-10);
+
+ g.shadowColor = supportColors46[k];
+ g.shadowBlur = 12;
+
+ g.fillStyle = supportColors46[k];
+ g.fillRect(-17,-17,34,34);
+
+ g.shadowBlur = 0;
+ g.fillStyle = '#fff';
+ g.fillRect(-13,-13,26,26);
+
+ g.font = '23px sans-serif';
+ g.textAlign = 'center';
+ g.textBaseline = 'middle';
+
+ g.fillText(supportIcons46[k],0,1);
+
+ g.font = 'bold 11px sans-serif';
+ g.lineWidth = 3;
+ g.strokeStyle = '#352b38';
+ g.fillStyle = '#fff';
+
+ g.strokeText(supportNames46[k],0,29);
+ g.fillText(supportNames46[k],0,29);
+
+ g.restore();
+}
+
+// 아이템과 캐릭터 효과
+
+const oldDrawPlayer46 = drawPlayer;
+
+drawPlayer = function(v,z,now){
+
+ oldDrawPlayer46(v,z,now);
+
+ if(v.dead) return;
+
+ const shield = remaining46(v.shield_until);
+ const speed = remaining46(v.speed_until);
+
+ g.save();
+
+ if(shield > 0){
+
+  g.strokeStyle = '#70d5ff';
+  g.lineWidth = 3;
+  g.shadowColor = '#50bfff';
+  g.shadowBlur = 12;
+
+  g.beginPath();
+  g.ellipse(
+   z.x,z.y-23,
+   29,37,0,0,Math.PI*2
+  );
+  g.stroke();
+
+  g.fillStyle = 'rgba(90,190,255,.12)';
+  g.fill();
+
+ }
+
+ if(speed > 0){
+
+  g.shadowBlur = 0;
+  g.strokeStyle = '#ffdf50';
+  g.lineWidth = 2;
+
+  for(let i=0;i<3;i++){
+
+   const a = now/180+i*2.1;
+
+   g.beginPath();
+
+   g.arc(
+    z.x,z.y-5,
+    23,a,a+.7
+   );
+
+   g.stroke();
+  }
+
+ }
+
+ g.restore();
+};
+
+// 맵에 보조 아이템 표시
+
+const oldDrawEffects46 = drawEffects;
+
+drawEffects = function(now){
+
+ if(s?.support_items){
+
+  for(const item of s.support_items){
+   drawSupport46(item,now);
+  }
+
+ }
+
+ oldDrawEffects46(now);
+};
+
+// 획득 알림
+
+const oldUpdate46 = update;
+
+update = function(n){
+
+ const before = me();
+
+ oldUpdate46(n);
+
+ const after = me();
+
+ if(!before || !after) return;
+ if(before.dead || after.dead) return;
+
+ if(after.hp > before.hp){
+
+  msg(
+   '❤️ 체력 '+(after.hp-before.hp)+' 회복!'
+  );
+
+ }
+
+ if(
+  after.shield_until &&
+  after.shield_until !== before.shield_until &&
+  remaining46(after.shield_until)>0
+ ){
+
+  msg('🛡️ 보호막 활성화!');
+
+ }
+
+ if(
+  after.speed_until &&
+  after.speed_until !== before.speed_until &&
+  remaining46(after.speed_until)>0
+ ){
+
+  msg('⚡ 이동 속도 30% 증가!');
+
+ }
+
+};
+
+// 기존 이동 방식 유지 + 신속 효과 연동
+
+const oldUpdateVisuals46 = updateVisuals;
+
+updateVisuals = function(dt){
+
+ const p = me();
+
+ const boosted =
+  p && !p.dead &&
+  remaining46(p.speed_until)>0;
+
+ if(!boosted){
+
+  oldUpdateVisuals46(dt);
+  return;
+
+ }
+
+ const z = visuals.get(p.id);
+
+ const startX = z?.x;
+ const startY = z?.y;
+
+ oldUpdateVisuals46(dt);
+
+ if(!z || !Number.isFinite(startX) ||
+          !Number.isFinite(startY)) return;
+
+ const m = movement();
+
+ if(!m) return;
+
+ const mx = Number(m.dx ?? m.x ?? m[0] ?? 0);
+ const my = Number(m.dy ?? m.y ?? m[1] ?? 0);
+
+ const length = Math.hypot(mx,my);
+
+ if(length<=0) return;
+
+ const nx = z.x + mx/length*57*dt;
+ const ny = z.y + my/length*57*dt;
+
+ if(typeof gardenPath451 === 'function'){
+
+  if(gardenPath451(z.x,z.y,nx,ny)){
+
+   z.x = nx;
+   z.y = ny;
+
+  }
+
+ }
+
+};
+
+// 효과 지속 시간 표시
+
+setInterval(()=>{
+
+ const p = me();
+
+ if(!active || !s ||
+    s.status !== 'playing' || !p){
+
+  supportHud46.style.display = 'none';
+  return;
+
+ }
+
+ const next = remaining46(s.next_support_at);
+ const shield = remaining46(p.shield_until);
+ const speed = remaining46(p.speed_until);
+
+ let html = '🎁 다음 보조 아이템: '+next+'초';
+
+ if(shield>0 && !p.dead){
+
+  html += '<br>🛡️ 보호막: '+shield+'초';
+
+ }
+
+ if(speed>0 && !p.dead){
+
+  html += '<br>⚡ 신속: '+speed+'초';
+
+ }
+
+ supportHud46.innerHTML = html;
+ supportHud46.style.display = 'block';
+
+},100);
+
+const oldReset46 = reset;
+
+reset = function(){
+
+ oldReset46();
+
+ supportHud46.style.display = 'none';
+
+};
+
+</script>
