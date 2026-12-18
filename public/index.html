@@ -1205,3 +1205,416 @@ updateVisuals=function(dt){
 };
 
 </script>
+<script>
+// V4.5 BATTLE UPDATE
+
+document.title='향기의 전쟁 V4.5';
+
+document.querySelector('.subtitle').textContent=
+'PERFUME WORLD V4.5';
+
+document.querySelector('.subtitle').nextElementSibling.textContent=
+'SEOUL SERVER · BATTLE UPDATE';
+
+const battleColors=[
+ '#ffe36b',
+ '#ff9dcc',
+ '#ffa65c',
+ '#b795ff',
+ '#78c9ff',
+ '#91ed83'
+];
+
+let soundEnabled=true;
+let audioContext=null;
+let battleParticles=[];
+let shakeUntil=0;
+let shakePower=0;
+
+// 효과음 설정
+
+const soundButton=document.createElement('button');
+
+soundButton.textContent='🔊 효과음 ON';
+
+soundButton.style.cssText=`
+ position:fixed;
+ top:48px;
+ left:8px;
+ z-index:15;
+ font-size:10px;
+ padding:6px;
+`;
+
+document.body.append(soundButton);
+
+soundButton.onclick=()=>{
+ soundEnabled=!soundEnabled;
+
+ soundButton.textContent=soundEnabled
+ ?'🔊 효과음 ON'
+ :'🔇 효과음 OFF';
+};
+
+function unlockAudio(){
+ try{
+  if(!audioContext){
+   const AC=window.AudioContext||
+   window.webkitAudioContext;
+
+   if(AC)audioContext=new AC();
+  }
+
+  if(audioContext?.state==='suspended'){
+   audioContext.resume().catch(()=>{});
+  }
+ }catch(e){}
+}
+
+document.addEventListener(
+ 'pointerdown',unlockAudio
+);
+
+// 전투 효과음
+
+function battleSound(kind,k=0){
+ if(!soundEnabled||!audioContext)return;
+
+ try{
+  const ac=audioContext;
+  const t=ac.currentTime;
+  const osc=ac.createOscillator();
+  const gain=ac.createGain();
+
+  let duration=.18;
+  let start=450;
+  let end=150;
+  let volume=.06;
+
+  osc.type='sine';
+
+  if(kind==='attack'){
+   start=850;
+   end=230;
+   duration=.16;
+   osc.type='triangle';
+  }
+
+  if(kind==='special'){
+   start=500+k*140;
+   end=120+k*50;
+   duration=.35;
+   osc.type='triangle';
+  }
+
+  if(kind==='hit'){
+   start=150;
+   end=55;
+   duration=.15;
+   osc.type='sawtooth';
+   volume=.035;
+  }
+
+  if(kind==='death'){
+   start=420;
+   end=60;
+   duration=.65;
+  }
+
+  if(kind==='revive'){
+   start=300;
+   end=1200;
+   duration=.7;
+  }
+
+  osc.frequency.setValueAtTime(start,t);
+
+  osc.frequency.exponentialRampToValueAtTime(
+   end,t+duration
+  );
+
+  gain.gain.setValueAtTime(volume,t);
+
+  gain.gain.exponentialRampToValueAtTime(
+   .001,t+duration
+  );
+
+  osc.connect(gain);
+  gain.connect(ac.destination);
+
+  osc.start(t);
+  osc.stop(t+duration);
+
+  osc.onended=()=>{
+   osc.disconnect();
+   gain.disconnect();
+  };
+
+ }catch(e){}
+}
+
+// 향수 입자 생성
+
+function burstParticles(
+ x,y,color,count,angle,spread,speed
+){
+ for(let i=0;i<count;i++){
+
+  const a=angle+
+  (Math.random()-.5)*spread;
+
+  const v=speed*(.3+Math.random());
+
+  battleParticles.push({
+   x,y,
+   vx:Math.cos(a)*v,
+   vy:Math.sin(a)*v,
+   color,
+   size:2+Math.random()*4,
+   born:performance.now(),
+   life:350+Math.random()*400
+  });
+ }
+
+ if(battleParticles.length>450){
+  battleParticles.splice(
+   0,battleParticles.length-450
+  );
+ }
+}
+
+// 공격 연출 강화
+
+const originalBattleAttack=attackEffect;
+
+attackEffect=function(v,k){
+
+ originalBattleAttack(v,k);
+
+ const z=visuals.get(v.id)||v;
+
+ const angle=[
+  Math.PI/2,
+  Math.PI,
+  0,
+  -Math.PI/2
+ ][z.dir||0];
+
+ const color=k<0
+ ?'#eafaff'
+ :battleColors[k];
+
+ burstParticles(
+  z.x,z.y-18,
+  color,
+  k<0?24:55,
+  angle,
+  k<0?.9:1.5,
+  k<0?130:220
+ );
+
+ if(v.id===s?.my_id){
+
+  battleSound(
+   k<0?'attack':'special',
+   Math.max(0,k)
+  );
+
+  navigator.vibrate?.(
+   k<0?15:35
+  );
+ }
+};
+
+// 피격 및 부활 효과
+
+const originalBattleUpdate=update;
+
+update=function(n){
+
+ const previous=s;
+
+ originalBattleUpdate(n);
+
+ if(!n||n.closed||!previous)return;
+
+ if(n.status!=='playing'||
+ previous.status!=='playing')return;
+
+ for(const v of n.players||[]){
+
+  const old=previous.players?.find(
+   p=>p.id===v.id
+  );
+
+  if(!old)continue;
+
+  const z=visuals.get(v.id)||v;
+
+  if(v.hp<old.hp){
+
+   burstParticles(
+    z.x,z.y-15,
+    '#ff8585',
+    16,0,Math.PI*2,75
+   );
+
+   if(v.id===n.my_id){
+
+    shakeUntil=performance.now()+180;
+
+    shakePower=Math.min(
+     6,2+(old.hp-v.hp)/10
+    );
+
+    battleSound('hit');
+   }
+  }
+
+  if(v.dead&&!old.dead){
+
+   burstParticles(
+    z.x,z.y-10,
+    '#d4b5ff',
+    35,0,Math.PI*2,95
+   );
+
+   if(v.id===n.my_id){
+    battleSound('death');
+   }
+  }
+
+  if(!v.dead&&old.dead){
+
+   burstParticles(
+    z.x,z.y-10,
+    '#eaff9e',
+    65,-Math.PI/2,2.8,145
+   );
+
+   if(v.id===n.my_id){
+    battleSound('revive');
+   }
+  }
+ }
+};
+
+// 캐릭터 공격 모션
+
+const originalBattlePlayer=drawPlayer;
+
+drawPlayer=function(v,z,now){
+
+ if(!v.dead&&
+ now-z.attackAt<180){
+
+  const angle=[
+   Math.PI/2,
+   Math.PI,
+   0,
+   -Math.PI/2
+  ][z.dir||0];
+
+  const power=
+  Math.sin(
+   (now-z.attackAt)/180*Math.PI
+  )*5;
+
+  const moved={
+   ...z,
+   x:z.x+Math.cos(angle)*power,
+   y:z.y+Math.sin(angle)*power
+  };
+
+  originalBattlePlayer(v,moved,now);
+
+ }else{
+
+  originalBattlePlayer(v,z,now);
+
+ }
+};
+
+// 입자 애니메이션
+
+const originalBattleEffects=drawEffects;
+
+drawEffects=function(now){
+
+ originalBattleEffects(now);
+
+ battleParticles=battleParticles.filter(
+  p=>now-p.born<p.life
+ );
+
+ g.save();
+
+ for(const p of battleParticles){
+
+  const age=now-p.born;
+  const t=age/1000;
+
+  const x=p.x+p.vx*t;
+  const y=p.y+p.vy*t;
+
+  g.globalAlpha=
+  Math.max(0,1-age/p.life);
+
+  g.fillStyle=p.color;
+
+  g.fillRect(
+   Math.round(x),
+   Math.round(y),
+   p.size,p.size
+  );
+
+  g.globalAlpha*=.5;
+  g.fillStyle='#ffffff';
+
+  g.fillRect(
+   Math.round(x),
+   Math.round(y),
+   1,1
+  );
+ }
+
+ g.restore();
+
+};
+
+// 피격 화면 흔들림
+
+function battleShake(now){
+
+ requestAnimationFrame(battleShake);
+
+ if(now<shakeUntil){
+
+  const x=(Math.random()-.5)*shakePower;
+  const y=(Math.random()-.5)*shakePower;
+
+  c.style.transform=
+  `translate(${x}px,${y}px) scale(1.02)`;
+
+ }else{
+
+  c.style.transform='';
+
+ }
+
+ soundButton.hidden=
+ s?.status!=='playing';
+}
+
+requestAnimationFrame(battleShake);
+
+const originalBattleReset=reset;
+
+reset=function(){
+ originalBattleReset();
+ battleParticles=[];
+ shakeUntil=0;
+ c.style.transform='';
+};
+
+  </script>
