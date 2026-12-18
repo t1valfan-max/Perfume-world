@@ -3147,3 +3147,206 @@ setInterval(()=>{
 },200);
 
 </script>
+<script>
+document.title = 'PERFUME WORLD V4.8';
+
+const skillNames48 = [
+ '신속', '체력 회복', '감속',
+ '지속 피해', '밀어내기', '광역 공격'
+];
+
+const skillColors48 = [
+ '#ffe36b', '#ff9dcc', '#ffa65c',
+ '#b795ff', '#78c9ff', '#b38aff'
+];
+
+const skillEffects48 = [];
+
+const skillAttack48 = attackEffect;
+
+attackEffect = function(v,k){
+ skillAttack48(v,k);
+
+ if(k == null || k < 0 || k > 5) return;
+
+ skillEffects48.push({
+  x:v.x,
+  y:v.y,
+  k:k,
+  start:performance.now()
+ });
+
+ if(skillEffects48.length > 40){
+  skillEffects48.shift();
+ }
+
+ if(v.id === s?.my_id){
+  msg(scents[k]+' : '+skillNames48[k]);
+ }
+};
+
+const skillDraw48 = drawEffects;
+
+drawEffects = function(now){
+ skillDraw48(now);
+
+ for(let i=skillEffects48.length-1;i>=0;i--){
+
+  const e=skillEffects48[i];
+  const t=(now-e.start)/850;
+
+  if(t>=1){
+   skillEffects48.splice(i,1);
+   continue;
+  }
+
+  if(t<0) continue;
+
+  g.save();
+
+  g.globalAlpha=1-t;
+  g.strokeStyle=skillColors48[e.k];
+  g.fillStyle=skillColors48[e.k];
+  g.shadowColor=skillColors48[e.k];
+  g.shadowBlur=12;
+  g.lineWidth=4;
+
+  const radius=e.k===5
+   ? 20+160*t
+   : 15+65*t;
+
+  g.beginPath();
+  g.arc(e.x,e.y,radius,0,Math.PI*2);
+  g.stroke();
+
+  for(let j=0;j<12;j++){
+   const a=j*Math.PI/6+t;
+   const x=e.x+Math.cos(a)*radius;
+   const y=e.y+Math.sin(a)*radius;
+
+   g.fillRect(x-2,y-2,4,4);
+  }
+
+  g.restore();
+ }
+};
+
+const skillPlayer48=drawPlayer;
+
+drawPlayer=function(v,z,now){
+
+ skillPlayer48(v,z,now);
+
+ if(v.dead) return;
+
+ g.save();
+
+ if(Date.parse(v.slow_until)>Date.now()){
+
+  g.strokeStyle='#ffa65c';
+  g.lineWidth=3;
+
+  g.beginPath();
+  g.ellipse(z.x,z.y,23,10,0,0,Math.PI*2);
+  g.stroke();
+
+  g.font='12px sans-serif';
+  g.textAlign='center';
+  g.fillStyle='#ffa65c';
+  g.fillText('감속',z.x,z.y-65);
+ }
+
+ if(Number(v.poison_ticks)>0){
+
+  g.fillStyle='#b795ff';
+  g.globalAlpha=0.8;
+
+  for(let j=0;j<6;j++){
+
+   const a=now/400+j*Math.PI/3;
+
+   g.beginPath();
+   g.arc(
+    z.x+Math.cos(a)*23,
+    z.y-20+Math.sin(a)*23,
+    3,0,Math.PI*2
+   );
+   g.fill();
+  }
+
+  g.font='12px sans-serif';
+  g.textAlign='center';
+  g.fillText('지속 피해',z.x,z.y-80);
+ }
+
+ g.restore();
+};
+
+const skillHud48=document.createElement('div');
+
+skillHud48.style.cssText=`
+ position:fixed;
+ top:155px;
+ left:8px;
+ z-index:18;
+ padding:5px 8px;
+ border-radius:8px;
+ background:rgba(35,24,42,.85);
+ color:white;
+ font-size:10px;
+ line-height:1.6;
+ pointer-events:none;
+ display:none;
+`;
+
+document.body.appendChild(skillHud48);
+
+setInterval(()=>{
+
+ const p=me();
+
+ if(!p || s?.status!=='playing' || p.dead){
+  skillHud48.style.display='none';
+  return;
+ }
+
+ const lines=[];
+
+ const slow=Math.max(
+  0,Math.ceil(
+   (Date.parse(p.slow_until)-Date.now())/1000
+  )
+ );
+
+ if(slow>0){
+  lines.push('🍊 감속 '+slow+'초');
+ }
+
+ if(Number(p.poison_ticks)>0){
+  lines.push(
+   '🍇 지속 피해 '+p.poison_ticks+'회'
+  );
+ }
+
+ if(p.item!=null && skillNames48[p.item]){
+  lines.push(
+   '✨ 특수 능력: '+skillNames48[p.item]
+  );
+ }
+
+ skillHud48.innerHTML=lines.join('<br>');
+
+ skillHud48.style.display=
+  lines.length?'block':'none';
+
+},200);
+
+const skillReset48=reset;
+
+reset=function(){
+ skillReset48();
+ skillEffects48.length=0;
+ skillHud48.style.display='none';
+};
+
+</script>
