@@ -1975,3 +1975,176 @@ reset=function(){
 };
 
 </script>
+<script>
+// V4.5.2 AUTO ROOM CLEANUP
+
+document.title = 'PERFUME WORLD V4.5.2';
+
+let activity452 = Date.now();
+let room452 = null;
+let playing452 = false;
+let token452 = null;
+let leaving452 = false;
+
+const warning452 = document.createElement('div');
+
+warning452.style.cssText = `
+ position:fixed;
+ top:65px;
+ left:50%;
+ transform:translateX(-50%);
+ background:#a52a2a;
+ color:white;
+ padding:12px 20px;
+ border-radius:15px;
+ font-size:15px;
+ font-weight:bold;
+ text-align:center;
+ z-index:9999;
+ display:none;
+ pointer-events:none;
+`;
+
+document.body.appendChild(warning452);
+
+function activityNow452(){
+ activity452 = Date.now();
+ warning452.style.display = 'none';
+}
+
+db.auth.getSession().then(({data})=>{
+ token452 = data.session?.access_token || null;
+});
+
+db.auth.onAuthStateChange((event,session)=>{
+ token452 = session?.access_token || null;
+});
+
+const oldUpdate452 = update;
+
+update = function(n){
+
+ oldUpdate452(n);
+
+ if(!n || n.closed){
+  room452 = null;
+  playing452 = false;
+  warning452.style.display = 'none';
+  return;
+ }
+
+ if(room452 !== n.code){
+  room452 = n.code;
+  activityNow452();
+ }
+
+ if(n.status === 'playing' && !playing452){
+  activityNow452();
+ }
+
+ playing452 = n.status === 'playing';
+};
+
+const oldRpc452 = rpc;
+
+rpc = async function(name,args={}){
+
+ const result = await oldRpc452(name,args);
+
+ if(name === 'game_action'){
+
+  const action = args.p_action;
+
+  if(
+   action === 'attack' ||
+   action === 'special' ||
+   action === 'pickup' ||
+   (
+    action === 'move' &&
+    Math.abs(args.p_dx || 0) +
+    Math.abs(args.p_dy || 0) > 0
+   )
+  ){
+   activityNow452();
+  }
+ }
+
+ if(name === 'submit_revive_quiz'){
+  activityNow452();
+ }
+
+ return result;
+};
+
+setInterval(()=>{
+
+ if(!active || !s || !playing452 || !s.host){
+  warning452.style.display = 'none';
+  return;
+ }
+
+ const elapsed = Date.now() - activity452;
+
+ if(elapsed >= 20000){
+
+  const remain = Math.max(
+   0,
+   Math.ceil((30000-elapsed)/1000)
+  );
+
+  warning452.textContent =
+   remain > 0
+   ? '⚠️ '+remain+'초 후 방이 자동 종료됩니다!'
+   : '⚠️ 방 자동 종료 확인 중...';
+
+  warning452.style.display = 'block';
+
+ }else{
+  warning452.style.display = 'none';
+ }
+
+},250);
+
+function closeRoom452(event){
+
+ if(event?.persisted) return;
+
+ if(!active || !s || !token452 || leaving452){
+  return;
+ }
+
+ leaving452 = true;
+
+ fetch(
+  'https://bvsewjnynxabdjpfbcnn.supabase.co/rest/v1/rpc/leave_room',
+  {
+   method:'POST',
+   keepalive:true,
+   headers:{
+    'Content-Type':'application/json',
+    'apikey':'sb_publishable_iy-cz-UWEE1kHhHk-_41Ug_J2diMNSY',
+    'Authorization':'Bearer '+token452
+   },
+   body:'{}'
+  }
+ ).catch(()=>{});
+}
+
+window.addEventListener('pagehide',closeRoom452);
+
+window.addEventListener('pageshow',()=>{
+ leaving452 = false;
+});
+
+const oldReset452 = reset;
+
+reset = function(){
+ oldReset452();
+ room452 = null;
+ playing452 = false;
+ leaving452 = false;
+ warning452.style.display = 'none';
+ activityNow452();
+};
+
+  </script>
