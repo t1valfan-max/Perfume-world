@@ -5329,3 +5329,259 @@ drawSupport46 = function(item){
  g.restore();
 };
 </script>
+<style>
+#hud {
+ position:fixed!important;
+ top:6px!important;
+ left:8px!important;
+ right:auto!important;
+ width:auto!important;
+ display:block;
+}
+
+#room {
+ position:fixed!important;
+ top:35px!important;
+ left:50%!important;
+ right:auto!important;
+ transform:translateX(-50%)!important;
+ font-size:10px!important;
+ padding:4px 9px!important;
+ white-space:nowrap!important;
+}
+
+#battleTimer493 {
+ position:fixed!important;
+ top:5px!important;
+ left:50%!important;
+ transform:translateX(-50%)!important;
+ font-size:16px!important;
+ padding:3px 12px!important;
+ line-height:20px!important;
+ z-index:19!important;
+}
+
+#timer,#fps {
+ display:none!important;
+}
+
+#minimap47 {
+ width:100%!important;
+ height:auto!important;
+ max-height:none!important;
+ aspect-ratio:8/5!important;
+ object-fit:contain!important;
+ image-rendering:auto!important;
+}
+
+#exit {
+ top:auto!important;
+ bottom:105px!important;
+ right:8px!important;
+ font-size:10px!important;
+}
+</style>
+
+<script>
+(function(){
+
+ document.title='PERFUME WORLD V5.0.4';
+
+ document.querySelector('.subtitle').textContent=
+ 'PERFUME WORLD V5.0.4';
+
+ panel47.style.width='130px';
+ panel47.style.top='6px';
+ panel47.style.right='8px';
+
+ rankButton47.style.margin='4px 0 0';
+ rankButton47.style.width='100%';
+
+ mini47.width=320;
+ mini47.height=200;
+
+ const palette=[
+  '#ffe36b',
+  '#ff9dcc',
+  '#ffa65c',
+  '#b795ff',
+  '#78c9ff',
+  '#91ed83'
+ ];
+
+ // 기존 추가 미니맵 루프 비활성화
+ miniItems503=function(){};
+
+ function position504(item){
+
+  if(item.x==null||item.y==null)
+   return null;
+
+  const x=Number(item.x);
+  const y=Number(item.y);
+
+  if(!Number.isFinite(x)||
+     !Number.isFinite(y))
+   return null;
+
+  return {
+   x:Math.max(10,Math.min(310,x/W*320)),
+   y:Math.max(10,Math.min(190,y/H*200))
+  };
+ }
+
+ function marker504(x,y,r,color){
+
+  mg47.beginPath();
+  mg47.arc(x,y,r,0,Math.PI*2);
+
+  mg47.fillStyle=color;
+  mg47.fill();
+
+  mg47.strokeStyle='#20252d';
+  mg47.lineWidth=3;
+  mg47.stroke();
+
+  mg47.strokeStyle='#ffffff';
+  mg47.lineWidth=1;
+  mg47.stroke();
+ }
+
+ drawMinimap47=function(){
+
+  if(!s||s.status!=='playing')return;
+
+  mg47.save();
+
+  mg47.setTransform(1,0,0,1,0,0);
+  mg47.globalAlpha=1;
+  mg47.globalCompositeOperation='source-over';
+
+  mg47.clearRect(0,0,320,200);
+
+  mg47.fillStyle='#789660';
+  mg47.fillRect(0,0,320,200);
+
+  if(ready(assets.map)){
+
+   mg47.drawImage(
+    assets.map,0,0,320,200
+   );
+  }
+
+  // 배경을 어둡게 하여 위치 강조
+
+  mg47.fillStyle='rgba(0,0,0,.25)';
+  mg47.fillRect(0,0,320,200);
+
+  // 향수 위치
+
+  for(const item of s.items||[]){
+
+   const pos=position504(item);
+   if(!pos)continue;
+
+   const k=Number(item.perfume_type);
+
+   marker504(
+    pos.x,pos.y,8,
+    palette[k]||'#ffffff'
+   );
+  }
+
+  // 보조 아이템 위치
+
+  for(const item of s.support_items||[]){
+
+   const pos=position504(item);
+   if(!pos)continue;
+
+   const k=Number(item.kind);
+
+   const color=[
+    '#ff5555',
+    '#55baff',
+    '#ffcf40'
+   ][k]||'#ffffff';
+
+   mg47.fillStyle=color;
+
+   mg47.fillRect(
+    pos.x-10,pos.y-10,20,20
+   );
+
+   mg47.strokeStyle='#ffffff';
+   mg47.lineWidth=2;
+
+   mg47.strokeRect(
+    pos.x-10,pos.y-10,20,20
+   );
+
+   mg47.fillStyle='#20252d';
+   mg47.font='bold 17px sans-serif';
+   mg47.textAlign='center';
+   mg47.textBaseline='middle';
+
+   mg47.fillText(
+    ['+','S','⚡'][k]||'?',
+    pos.x,pos.y
+   );
+  }
+
+  // 상대방 위치
+
+  for(const p of s.players||[]){
+
+   if(p.dead||p.id===s.my_id)
+    continue;
+
+   const z=visuals.get(p.id)||p;
+   const pos=position504(z);
+
+   if(!pos)continue;
+
+   marker504(
+    pos.x,pos.y,8,'#ff4141'
+   );
+  }
+
+  // 내 위치를 가장 위에 표시
+
+  const p=me();
+
+  if(p&&!p.dead){
+
+   const z=visuals.get(p.id)||p;
+   const pos=position504(z);
+
+   if(pos){
+
+    mg47.beginPath();
+
+    mg47.arc(
+     pos.x,pos.y,15,0,Math.PI*2
+    );
+
+    mg47.fillStyle='#28eaff44';
+    mg47.fill();
+
+    marker504(
+     pos.x,pos.y,10,'#28eaff'
+    );
+
+    mg47.fillStyle='#ffffff';
+    mg47.font='bold 16px sans-serif';
+    mg47.textAlign='center';
+    mg47.textBaseline='middle';
+
+    mg47.fillText(
+     '나',pos.x,pos.y-20
+    );
+   }
+  }
+
+  mg47.restore();
+ };
+
+})();
+</script>
