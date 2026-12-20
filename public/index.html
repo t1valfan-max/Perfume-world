@@ -3496,3 +3496,473 @@ drawSupport46=function(item,now){
 };
 
 </script>
+<script>
+document.title='PERFUME WORLD V4.9.1';
+
+let quizBusy491=false;
+let quizEpoch491=0;
+
+function quizSound491(correct){
+
+ try{
+  if(typeof soundEnabled!=='undefined'
+   && !soundEnabled) return;
+
+  const AC=window.AudioContext
+   ||window.webkitAudioContext;
+
+  if(!AC) return;
+
+  const ac=new AC();
+  const notes=correct
+   ?[523,659,784]:[330,196];
+
+  ac.resume().catch(()=>{});
+
+  notes.forEach((hz,i)=>{
+
+   const o=ac.createOscillator();
+   const a=ac.createGain();
+   const t=ac.currentTime+i*.12;
+
+   o.type=correct?'sine':'triangle';
+   o.frequency.value=hz;
+
+   a.gain.setValueAtTime(.08,t);
+   a.gain.exponentialRampToValueAtTime(
+    .001,t+.18
+   );
+
+   o.connect(a);
+   a.connect(ac.destination);
+
+   o.start(t);
+   o.stop(t+.2);
+
+  });
+
+  setTimeout(()=>ac.close().catch(()=>{}),700);
+
+ }catch(e){}
+}
+
+const quizStyle491=document.createElement('style');
+
+quizStyle491.textContent=`
+ #quiz491{
+  position:fixed;
+  inset:0;
+  z-index:9998;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(25,15,35,.78);
+  padding:10px;
+  box-sizing:border-box;
+ }
+
+ #quizCard491{
+  width:min(460px,90vw);
+  max-height:90vh;
+  overflow-y:auto;
+  background:#fff9f2;
+  color:#493649;
+  border-radius:20px;
+  padding:16px;
+  box-sizing:border-box;
+  text-align:center;
+ }
+
+ #quiz491 button{
+  width:100%;
+  border:1px solid #dfcce5;
+  border-radius:12px;
+  padding:10px;
+  margin:3px 0;
+  background:#fff;
+  color:#493649;
+  font-size:14px;
+  font-weight:700;
+ }
+
+ #quiz491 button:disabled{
+  opacity:1;
+ }
+
+ #quiz491 .correct491{
+  background:#d7f5df!important;
+  border-color:#36a367!important;
+  color:#217544!important;
+ }
+
+ #quiz491 .wrong491{
+  background:#ffe0e4!important;
+  border-color:#e35c73!important;
+  color:#b83249!important;
+ }
+
+ #quiz491 .progress491{
+  height:7px;
+  background:#eadfeb;
+  border-radius:10px;
+  overflow:hidden;
+  margin:8px 0;
+ }
+
+ #quiz491 .fill491{
+  height:100%;
+  background:#ad80d9;
+  transition:width .2s;
+ }
+`;
+
+document.head.appendChild(quizStyle491);
+
+const quizOverlay491=document.createElement('div');
+
+quizOverlay491.id='quiz491';
+quizOverlay491.innerHTML=
+ '<div id="quizCard491"></div>';
+
+document.body.appendChild(quizOverlay491);
+
+const quizCard491=
+ document.getElementById('quizCard491');
+
+function quizHide491(){
+ quizOverlay491.style.display='none';
+}
+
+function quizLeave491(){
+
+ const b=document.createElement('button');
+ b.textContent='게임 나가기';
+
+ b.onclick=()=>{
+  if(confirm('게임에서 나갈까요?')){
+   quizEpoch491++;
+   quizHide491();
+   enqueue('leave');
+  }
+ };
+
+ quizCard491.appendChild(b);
+}
+
+function quizRender491(q,i,epoch){
+
+ if(epoch!==quizEpoch491) return;
+
+ const question=q.questions[i];
+
+ quizCard491.innerHTML=`
+  <div style="font-weight:900;font-size:19px">
+   🌸 부활 퀴즈
+  </div>
+
+  <div style="font-size:12px;margin-top:5px">
+   ${i+1} / 5 문제
+  </div>
+
+  <div class="progress491">
+   <div class="fill491"
+    style="width:${(i+1)*20}%">
+   </div>
+  </div>
+
+  <div id="question491"
+   style="font-size:17px;font-weight:800;
+   margin:12px 0">
+  </div>
+
+  <div id="answers491"></div>
+
+  <div id="feedback491"
+   style="font-weight:800;margin:8px">
+  </div>
+
+  <div style="font-size:11px">
+   5문제 중 3문제 이상 맞히면 부활!
+  </div>
+ `;
+
+ document.getElementById('question491')
+  .textContent=question.question;
+
+ const answers=
+  document.getElementById('answers491');
+
+ const feedback=
+  document.getElementById('feedback491');
+
+ let answered=false;
+
+ question.choices.forEach((choice,n)=>{
+
+  const b=document.createElement('button');
+
+  b.textContent=(n+1)+'. '+choice;
+
+  b.onclick=async()=>{
+
+   if(answered) return;
+   answered=true;
+
+   const buttons=
+    [...answers.querySelectorAll('button')];
+
+   buttons.forEach(x=>x.disabled=true);
+
+   try{
+
+    const result=await rpc(
+     'answer_revive_question',{
+      p_quiz_id:q.quiz_id,
+      p_question_id:question.id,
+      p_answer:n
+     }
+    );
+
+    if(epoch!==quizEpoch491) return;
+
+    buttons[result.correct_answer]
+     ?.classList.add('correct491');
+
+    if(result.correct){
+
+     feedback.textContent='✓ 정답입니다!';
+     feedback.style.color='#29965c';
+
+    }else{
+
+     buttons[result.selected_answer]
+      ?.classList.add('wrong491');
+
+     feedback.textContent='✕ 오답입니다!';
+     feedback.style.color='#d94b63';
+
+     if(navigator.vibrate){
+      navigator.vibrate([70,40,70]);
+     }
+    }
+
+    quizSound491(result.correct);
+
+    setTimeout(()=>{
+
+     if(epoch!==quizEpoch491) return;
+
+     if(i<4){
+      quizRender491(q,i+1,epoch);
+     }else{
+      quizFinish491(q,epoch);
+     }
+
+    },1000);
+
+   }catch(e){
+
+    if(epoch!==quizEpoch491) return;
+
+    feedback.textContent=
+     '연결 오류. 다시 선택해 주세요.';
+
+    answered=false;
+    buttons.forEach(x=>x.disabled=false);
+   }
+  };
+
+  answers.appendChild(b);
+ });
+
+ quizLeave491();
+}
+
+async function quizFinish491(q,epoch){
+
+ if(epoch!==quizEpoch491) return;
+
+ quizCard491.textContent='결과 확인 중...';
+
+ try{
+
+  const result=await rpc(
+   'finish_revive_quiz',{
+    p_quiz_id:q.quiz_id
+   }
+  );
+
+  if(epoch!==quizEpoch491) return;
+
+  quizCard491.innerHTML=`
+   <div style="font-size:42px">
+    ${result.revived?'🎉':'💪'}
+   </div>
+
+   <h2>
+    ${result.revived?'부활 성공!':'부활 실패'}
+   </h2>
+
+   <div style="font-size:28px;font-weight:900">
+    ${result.score*20}점
+   </div>
+
+   <p>${result.score} / 5 정답</p>
+  `;
+
+  quizSound491(result.revived);
+
+  if(result.revived){
+
+   setTimeout(async()=>{
+
+    if(epoch!==quizEpoch491) return;
+
+    quizHide491();
+    quiz=null;
+    quizBusy491=false;
+
+    try{
+     update(await rpc('game_action'));
+    }catch(e){}
+
+   },1200);
+
+  }else{
+
+   const retry=document.createElement('button');
+   retry.textContent='다시 도전하기';
+
+   retry.onclick=()=>{
+    quiz=null;
+    quizBusy491=false;
+    loadQuiz();
+   };
+
+   quizCard491.appendChild(retry);
+   quizLeave491();
+  }
+
+ }catch(e){
+
+  if(epoch!==quizEpoch491) return;
+
+  quizCard491.textContent='결과 확인 실패';
+
+  const retry=document.createElement('button');
+  retry.textContent='다시 확인하기';
+
+  retry.onclick=()=>quizFinish491(q,epoch);
+
+  quizCard491.appendChild(retry);
+  quizLeave491();
+ }
+}
+
+loadQuiz=async function(){
+
+ if(quizBusy491) return;
+
+ quizBusy491=true;
+
+ const epoch=++quizEpoch491;
+
+ quizOverlay491.style.display='flex';
+ quizCard491.textContent='문제 불러오는 중...';
+
+ try{
+
+  const q=await rpc('get_revive_quiz');
+
+  if(epoch!==quizEpoch491) return;
+
+  quiz=q;
+  quizRender491(q,0,epoch);
+
+ }catch(e){
+
+  if(epoch!==quizEpoch491) return;
+
+  quizBusy491=false;
+  quizCard491.textContent='퀴즈 연결 실패';
+
+  const retry=document.createElement('button');
+  retry.textContent='다시 불러오기';
+  retry.onclick=()=>loadQuiz();
+
+  quizCard491.appendChild(retry);
+  quizLeave491();
+ }
+};
+
+const quizReset491=reset;
+
+reset=function(){
+
+ quizEpoch491++;
+ quizBusy491=false;
+ quizHide491();
+ quizReset491();
+
+};
+
+</script>
+<script>
+const shakeStyle491=document.createElement('style');
+
+shakeStyle491.textContent=`
+ @keyframes wrongShake491{
+  0%,100%{transform:translateX(0);}
+  15%,45%,75%{transform:translateX(-8px);}
+  30%,60%,90%{transform:translateX(8px);}
+ }
+
+ #quizCard491.wrongShake491{
+  animation:wrongShake491 .4s ease-in-out;
+ }
+
+ @media(prefers-reduced-motion:reduce){
+  #quizCard491.wrongShake491{
+   animation:none;
+   outline:3px solid #e35c73;
+  }
+ }
+`;
+
+document.head.appendChild(shakeStyle491);
+
+const wrongObserver491=new MutationObserver(()=>{
+
+ const feedback=
+  document.getElementById('feedback491');
+
+ if(!feedback) return;
+
+ if(!feedback.textContent.includes('오답입니다!')){
+  return;
+ }
+
+ if(feedback.dataset.shakeDone==='true'){
+  return;
+ }
+
+ feedback.dataset.shakeDone='true';
+
+ quizCard491.classList.remove('wrongShake491');
+
+ void quizCard491.offsetWidth;
+
+ quizCard491.classList.add('wrongShake491');
+
+ setTimeout(()=>{
+  quizCard491.classList.remove('wrongShake491');
+ },450);
+
+});
+
+wrongObserver491.observe(quizCard491,{
+ childList:true,
+ subtree:true,
+ characterData:true
+});
+</script>
