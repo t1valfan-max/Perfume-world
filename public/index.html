@@ -3350,3 +3350,149 @@ reset=function(){
 };
 
 </script>
+<script>
+document.title='PERFUME WORLD V4.9';
+
+const petals49=Array.from({length:32},()=>({
+ x:Math.random()*1600,
+ y:Math.random()*1000,
+ size:2+Math.random()*3,
+ speed:8+Math.random()*12,
+ phase:Math.random()*Math.PI*2
+}));
+
+let last49=performance.now();
+
+const environment49=drawEffects;
+
+drawEffects=function(now){
+
+ environment49(now);
+
+ const dt=Math.min(
+  0.05,Math.max(0,(now-last49)/1000)
+ );
+
+ last49=now;
+
+ if(s?.status!=='playing') return;
+
+ g.save();
+
+ // 벚꽃잎
+ for(const p of petals49){
+
+  p.x+=(12+Math.sin(now/900+p.phase)*8)*dt;
+  p.y+=p.speed*dt;
+
+  if(p.x>1600) p.x=0;
+  if(p.y>1000) p.y=0;
+
+  g.save();
+  g.translate(p.x,p.y);
+  g.rotate(now/1200+p.phase);
+  g.globalAlpha=0.75;
+  g.fillStyle='#ffc2d9';
+
+  g.beginPath();
+  g.ellipse(
+   0,0,p.size,p.size*0.55,
+   0,0,Math.PI*2
+  );
+  g.fill();
+  g.restore();
+ }
+
+ // 중앙 분수 물결
+ g.strokeStyle='#b8f2ff';
+ g.lineWidth=1.5;
+
+ for(let i=0;i<3;i++){
+
+  const t=(now/1800+i/3)%1;
+
+  g.globalAlpha=(1-t)*0.55;
+
+  g.beginPath();
+  g.ellipse(
+   800,505,
+   12+t*48,6+t*24,
+   0,0,Math.PI*2
+  );
+  g.stroke();
+ }
+
+ // 분수 물방울
+ g.fillStyle='#e4faff';
+ g.globalAlpha=0.85;
+
+ for(let i=0;i<10;i++){
+
+  const t=(now/1000+i/10)%1;
+  const a=i*Math.PI*2/10;
+
+  const x=800+Math.cos(a)*t*35;
+  const y=505+Math.sin(a)*t*16
+   -Math.sin(t*Math.PI)*28;
+
+  g.fillRect(x,y,2,3);
+ }
+
+ g.restore();
+};
+
+// 향수 아이템 발광
+const perfumeGlow49=drawPerfume;
+
+drawPerfume=function(k,x,y,size){
+
+ g.save();
+
+ const pulse=
+  0.5+Math.sin(performance.now()/300)*0.2;
+
+ g.globalAlpha=pulse;
+ g.fillStyle=skillColors48[k]||'#ffffff';
+
+ g.beginPath();
+ g.ellipse(
+  x,y+size*0.25,
+  size*0.65,size*0.23,
+  0,0,Math.PI*2
+ );
+ g.fill();
+
+ g.restore();
+
+ perfumeGlow49(k,x,y,size);
+};
+
+// 보조 아이템 반짝임
+const supportGlow49=drawSupport46;
+
+drawSupport46=function(item,now){
+
+ supportGlow49(item,now);
+
+ g.save();
+
+ g.fillStyle='#fff4b0';
+
+ for(let i=0;i<4;i++){
+
+  const a=now/650+i*Math.PI/2;
+
+  const x=item.x+Math.cos(a)*22;
+  const y=item.y+Math.sin(a)*22;
+
+  g.globalAlpha=
+   0.4+Math.sin(now/250+i)*0.3;
+
+  g.fillRect(x-1,y-3,2,6);
+  g.fillRect(x-3,y-1,6,2);
+ }
+
+ g.restore();
+};
+
+</script>
