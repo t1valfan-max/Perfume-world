@@ -4494,3 +4494,464 @@ reset=function(){
 };
 
 </script>
+<script>
+document.title='PERFUME WORLD V4.9.3';
+
+const resultStyle493=document.createElement('style');
+
+resultStyle493.textContent=`
+ #battleTimer493{
+  position:fixed;
+  top:35px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:20;
+  padding:5px 16px;
+  border-radius:12px;
+  background:#30253ee8;
+  color:white;
+  font-size:20px;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+  display:none;
+ }
+
+ #result493{
+  position:fixed;
+  inset:0;
+  z-index:100000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(24,17,35,.96);
+  color:white;
+ }
+
+ #resultCard493{
+  position:relative;
+  z-index:2;
+  width:min(460px,88vw);
+  max-height:90vh;
+  overflow-y:auto;
+  padding:16px;
+  border-radius:20px;
+  background:#382b49ee;
+  box-sizing:border-box;
+  text-align:center;
+ }
+
+ #fireworks493{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  pointer-events:none;
+ }
+
+ .rank493{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px;
+  margin:5px 0;
+  background:#ffffff12;
+  border-radius:10px;
+  font-size:13px;
+ }
+
+ .rank493.first493{
+  border:1px solid #ffe36b;
+  background:#ffe36b22;
+ }
+
+ #result493 button{
+  width:100%;
+  padding:11px;
+  margin-top:12px;
+  border:0;
+  border-radius:12px;
+  background:#b795ff;
+  color:#30253e;
+  font-weight:900;
+ }
+`;
+
+document.head.appendChild(resultStyle493);
+
+// 전투 타이머
+
+const battleTimer493=document.createElement('div');
+battleTimer493.id='battleTimer493';
+
+document.body.appendChild(battleTimer493);
+
+// 결과 화면
+
+const result493=document.createElement('div');
+result493.id='result493';
+
+result493.innerHTML=`
+ <canvas id="fireworks493"></canvas>
+ <div id="resultCard493"></div>
+`;
+
+document.body.appendChild(result493);
+
+const resultCard493=
+ document.getElementById('resultCard493');
+
+const fireworks493=
+ document.getElementById('fireworks493');
+
+const fg493=fireworks493.getContext('2d');
+
+let resultShown493=false;
+let fireParticles493=[];
+let lastFire493=0;
+
+function battleRemaining493(){
+
+ if(!s?.battle_end_at) return 0;
+
+ return Math.max(
+  0,
+  Date.parse(s.battle_end_at)
+  -Date.now()-clockOffset492
+ );
+}
+
+function battleFinished493(){
+
+ return s?.status==='ended' ||
+ (
+  s?.status==='playing' &&
+  s?.battle_end_at &&
+  battleRemaining493()<=0
+ );
+}
+
+// 전투 시간 표시
+
+setInterval(()=>{
+
+ if(s?.status!=='playing'
+  ||remaining492()>0
+  ||!s?.battle_end_at){
+
+  battleTimer493.style.display='none';
+  return;
+ }
+
+ const sec=Math.ceil(
+  battleRemaining493()/1000
+ );
+
+ const min=Math.floor(sec/60);
+ const rest=String(sec%60).padStart(2,'0');
+
+ battleTimer493.textContent=
+  '⏱ '+min+':'+rest;
+
+ battleTimer493.style.color=
+  sec<=30?'#ff7285':'#ffffff';
+
+ battleTimer493.style.display='block';
+
+},100);
+
+// 종료 후 조작 차단
+
+const endEnqueue493=enqueue;
+
+enqueue=function(a){
+
+ if(battleFinished493() &&
+  ['attack','special','pickup','start']
+   .includes(a)) return;
+
+ return endEnqueue493(a);
+};
+
+const endMovement493=movement;
+
+movement=function(){
+
+ const m=endMovement493();
+
+ if(battleFinished493()){
+
+  if(Array.isArray(m)) return [0,0];
+
+  return {...m,x:0,y:0,dx:0,dy:0};
+ }
+
+ return m;
+};
+
+const endQuiz493=loadQuiz;
+
+loadQuiz=async function(){
+
+ if(battleFinished493()) return;
+
+ return endQuiz493();
+};
+
+// 최종 순위 표시
+
+function showResults493(data){
+
+ if(resultShown493) return;
+
+ resultShown493=true;
+
+ quizEpoch491++;
+ quizHide491();
+
+ tutorial492.style.display='none';
+ battleTimer493.style.display='none';
+
+ dx=0;
+ dy=0;
+ keys.clear();
+
+ queue=queue.filter(a=>a==='leave');
+
+ const rows=Array.isArray(data)?data:[];
+
+ const mine=rows.find(
+  p=>p.id===s?.my_id
+ );
+
+ const winners=rows.filter(
+  p=>Number(p.rank)===1
+ );
+
+ const won=Number(mine?.rank)===1;
+
+ resultCard493.innerHTML=`
+  <div style="font-size:42px">
+   ${won?'🏆':'🎉'}
+  </div>
+
+  <div style="
+   font-size:30px;
+   font-weight:900;
+   color:#ffe36b
+  ">
+   ${won?'VICTORY!':'GAME OVER'}
+  </div>
+
+  <div style="margin:8px;font-size:17px">
+   향기의 전쟁 종료!
+  </div>
+
+  <div id="winner493"
+   style="color:#ffe36b;font-weight:800">
+  </div>
+
+  <p id="myRank493"></p>
+
+  <div id="finalRanks493"></div>
+ `;
+
+ document.getElementById(
+  'winner493'
+ ).textContent=
+  (winners.length>1?'공동 우승: ':'우승: ')+
+  winners.map(p=>p.nickname).join(', ');
+
+ document.getElementById(
+  'myRank493'
+ ).textContent=mine
+  ?'나의 순위: '+mine.rank+'위'
+  :'최종 결과';
+
+ const rankBox=document.getElementById(
+  'finalRanks493'
+ );
+
+ rows.forEach(p=>{
+
+  const row=document.createElement('div');
+
+  row.className='rank493'+
+   (Number(p.rank)===1?' first493':'');
+
+  const medal=document.createElement('b');
+
+  medal.textContent=
+   ({1:'🥇',2:'🥈',3:'🥉'})[p.rank]
+   ||p.rank+'위';
+
+  const name=document.createElement('span');
+
+  name.style.flex='1';
+  name.style.textAlign='left';
+  name.textContent=p.nickname+
+   (p.id===s?.my_id?' (나)':'');
+
+  const score=document.createElement('b');
+
+  score.textContent=
+   (p.kills||0)+' KILL · HP '+p.hp;
+
+  row.append(medal,name,score);
+  rankBox.appendChild(row);
+ });
+
+ const leave=document.createElement('button');
+
+ leave.textContent='로비로 돌아가기';
+
+ leave.onclick=async()=>{
+
+  leave.disabled=true;
+
+  try{
+
+   await rpc('leave_room');
+   reset();
+
+  }catch(e){
+
+   leave.disabled=false;
+   msg('다시 시도해 주세요.');
+
+  }
+ };
+
+ resultCard493.appendChild(leave);
+
+ result493.style.display='flex';
+
+ fireworks493.width=innerWidth;
+ fireworks493.height=innerHeight;
+
+ fireParticles493=[];
+ lastFire493=0;
+
+ quizSound491(won);
+}
+
+// 서버 결과 수신
+
+const endUpdate493=update;
+
+update=function(n){
+
+ if(n?.status==='ended'
+  &&n.final_results){
+
+  s=n;
+  showResults493(n.final_results);
+  return;
+ }
+
+ endUpdate493(n);
+};
+
+// 폭죽 효과
+
+const fireColors493=[
+ '#ffe36b','#ff9dcc',
+ '#78c9ff','#b795ff',
+ '#91ed83','#ffa65c'
+];
+
+function burst493(){
+
+ const x=innerWidth*
+  (.1+Math.random()*.8);
+
+ const y=innerHeight*
+  (.1+Math.random()*.65);
+
+ const color=fireColors493[
+  Math.floor(Math.random()*6)
+ ];
+
+ for(let i=0;i<32;i++){
+
+  const a=Math.random()*Math.PI*2;
+  const speed=1+Math.random()*4;
+
+  fireParticles493.push({
+   x,y,
+   vx:Math.cos(a)*speed,
+   vy:Math.sin(a)*speed,
+   life:1,
+   color
+  });
+ }
+
+ if(fireParticles493.length>220){
+  fireParticles493=
+   fireParticles493.slice(-220);
+ }
+}
+
+function fireworksLoop493(now){
+
+ requestAnimationFrame(fireworksLoop493);
+
+ if(!resultShown493) return;
+
+ if(matchMedia(
+  '(prefers-reduced-motion: reduce)'
+ ).matches) return;
+
+ fg493.clearRect(
+  0,0,
+  fireworks493.width,
+  fireworks493.height
+ );
+
+ if(now-lastFire493>650){
+
+  burst493();
+  lastFire493=now;
+ }
+
+ for(let i=fireParticles493.length-1;i>=0;i--){
+
+  const p=fireParticles493[i];
+
+  p.x+=p.vx;
+  p.y+=p.vy;
+  p.vy+=.035;
+  p.life-=.012;
+
+  if(p.life<=0){
+
+   fireParticles493.splice(i,1);
+   continue;
+  }
+
+  fg493.globalAlpha=p.life;
+  fg493.fillStyle=p.color;
+
+  fg493.fillRect(p.x,p.y,3,3);
+ }
+
+ fg493.globalAlpha=1;
+}
+
+requestAnimationFrame(fireworksLoop493);
+
+// 초기화
+
+const endReset493=reset;
+
+reset=function(){
+
+ endReset493();
+
+ resultShown493=false;
+ result493.style.display='none';
+ battleTimer493.style.display='none';
+ fireParticles493=[];
+};
+
+</script>
