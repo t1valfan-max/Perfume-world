@@ -5585,3 +5585,1505 @@ drawSupport46 = function(item){
 
 })();
 </script>
+<style>
+#collect52{
+ position:fixed;
+ inset:0;
+ z-index:9000;
+ background:#302538;
+ overflow:hidden;
+}
+#collect52[hidden],#collect52 [hidden]{
+ display:none!important;
+}
+#collectCanvas52{
+ width:100%;
+ height:100%;
+ touch-action:none;
+}
+#collectHud52{
+ position:absolute;
+ top:8px;
+ left:8px;
+ right:8px;
+ display:flex;
+ justify-content:space-between;
+ pointer-events:none;
+}
+#collectHud52 div{
+ background:#302538ed;
+ border:1px solid #dfc5e5;
+ border-radius:10px;
+ padding:8px;
+ font-size:12px;
+}
+#collectWait52{
+ position:absolute;
+ top:45px;
+ left:50%;
+ transform:translateX(-50%);
+ background:#302538ee;
+ border:1px solid #dfc5e5;
+ border-radius:12px;
+ padding:7px 12px;
+ text-align:center;
+ z-index:6;
+ font-size:12px;
+}
+#collectWait52.available{
+ background:#235e3b;
+ border:2px solid #83ffac;
+ box-shadow:0 0 12px #83ffac88;
+}
+#collectWait52 button{
+ padding:5px 10px;
+ font-size:11px;
+ margin:3px;
+}
+#collectCreate52{
+ background:#b5f5c6;
+ color:#235e3b;
+}
+#collectJoy52{
+ position:absolute;
+ bottom:15px;
+ left:20px;
+ width:95px;
+ height:95px;
+ border:3px solid #ffffffaa;
+ border-radius:50%;
+ background:#30253888;
+ touch-action:none;
+}
+#collectStick52{
+ position:absolute;
+ top:50%;
+ left:50%;
+ width:38px;
+ height:38px;
+ margin:-19px;
+ border-radius:50%;
+ background:#ffffffdd;
+ pointer-events:none;
+}
+#collectPickup52{
+ position:absolute;
+ right:20px;
+ bottom:15px;
+ width:85px;
+ height:85px;
+ border-radius:50%;
+ background:#c8e3ba;
+ color:#31452d;
+ touch-action:manipulation;
+}
+#collectExit52{
+ position:absolute;
+ top:48px;
+ right:8px;
+ font-size:11px;
+}
+#collectNotice52{
+ position:absolute;
+ top:115px;
+ left:50%;
+ transform:translateX(-50%);
+ background:#302538dd;
+ padding:7px 12px;
+ border-radius:10px;
+ pointer-events:none;
+ white-space:nowrap;
+ font-size:12px;
+ z-index:7;
+}
+#collectResult52{
+ position:absolute;
+ inset:0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ background:#241c30cc;
+ z-index:4;
+}
+#collectCard52{
+ width:min(300px,80vw);
+ padding:14px;
+ border-radius:20px;
+ background:#fff0e8;
+ color:#493447;
+ text-align:center;
+}
+#collectCard52 h1{
+ margin:5px;
+ font-size:32px;
+}
+#collectCard52 h2{
+ margin:5px;
+}
+#collectCard52 p{
+ margin:5px;
+}
+#collect52.external52 #collectCard52{
+ transform:translateY(35px);
+}
+#collectCombo52{
+ position:absolute;
+ bottom:25px;
+ left:50%;
+ transform:translateX(-50%);
+ color:#ffe36b;
+ font-size:22px;
+ font-weight:900;
+ text-shadow:2px 2px #302538;
+ pointer-events:none;
+}
+</style>
+
+<script>
+(function(){
+
+ document.title='PERFUME WORLD V5.2';
+
+ const subtitle=document.querySelector('.subtitle');
+
+ if(subtitle){
+  subtitle.textContent='PERFUME WORLD V5.2';
+ }
+
+ const challenge=document.createElement('button');
+
+ challenge.textContent='🧴 향수 수집 챌린지';
+
+ challenge.style.cssText=`
+  display:block;
+  margin:8px auto;
+  padding:10px 20px;
+  background:#dac5f0;
+  font-weight:bold;
+ `;
+
+ $('start').before(challenge);
+
+ const overlay=document.createElement('div');
+
+ overlay.id='collect52';
+ overlay.hidden=true;
+
+ overlay.innerHTML=`
+ <canvas id="collectCanvas52"></canvas>
+
+ <div id="collectHud52">
+  <div id="collectScore52">점수 0</div>
+  <div id="collectTime52">00:30</div>
+  <div id="collectPlayers52">대기 중</div>
+ </div>
+
+ <div id="collectWait52" hidden>
+  <div id="collectWaitTitle52">
+   🔴 방 생성 대기 중
+  </div>
+
+  <div id="collectWaitCount52"></div>
+
+  <button id="collectCreate52" hidden>
+   방 만들기
+  </button>
+
+  <button id="collectJoin52">
+   방 코드로 참가
+  </button>
+ </div>
+
+ <div id="collectNotice52" hidden></div>
+
+ <div id="collectCombo52" hidden></div>
+
+ <button id="collectExit52">
+  대기실 돌아가기
+ </button>
+
+ <div id="collectJoy52">
+  <div id="collectStick52"></div>
+ </div>
+
+ <button id="collectPickup52">
+  ✋<br>줍기
+ </button>
+
+ <div id="collectResult52" hidden>
+  <div id="collectCard52">
+   <h2>🎉 수집 완료!</h2>
+
+   <h1 id="collectFinal52">0점</h1>
+
+   <p id="collectBest52"></p>
+   <p id="collectCount52"></p>
+
+   <button id="collectRetry52">
+    다시 도전
+   </button>
+
+   <button id="collectBack52">
+    대기실
+   </button>
+  </div>
+ </div>
+ `;
+
+ document.body.appendChild(overlay);
+
+ const cv=$('collectCanvas52');
+ const ctx=cv.getContext('2d');
+
+ const values=[10,20,30,40,50,100];
+
+ const weights=[30,25,20,12,8,5];
+
+ const palette=[
+  '#ffe36b',
+  '#ff9dcc',
+  '#ffa65c',
+  '#b795ff',
+  '#78c9ff',
+  '#91ed83'
+ ];
+
+ let opened=false;
+ let running=false;
+ let external=false;
+
+ let checking=false;
+ let entering=false;
+ let canCreate=false;
+ let previousAvailable=null;
+
+ let score=0;
+ let count=0;
+ let combo=0;
+ let best=0;
+
+ let deadline=0;
+ let spawnAt=0;
+ let previous=0;
+
+ let items=[];
+ let popups=[];
+
+ let mx=0;
+ let my=0;
+ let pointer52=null;
+
+ let noticeTimer=null;
+ let comboTimer=null;
+ let animation52=0;
+
+ const localKeys=new Set();
+
+ const player={
+  x:800,
+  y:220,
+  dir:0,
+  moving:false
+ };
+
+ try{
+  best=Number(
+   localStorage.getItem('collectBest52')
+  )||0;
+ }catch(e){}
+
+ function sound52(kind,k){
+
+  try{
+   if(typeof battleSound==='function'){
+    battleSound(kind,k);
+   }
+  }catch(e){}
+ }
+
+ function vibrate52(pattern){
+
+  try{
+   navigator.vibrate?.(pattern);
+  }catch(e){}
+ }
+
+ function resize52(){
+
+  cv.width=Math.max(
+   1,Math.round(innerWidth)
+  );
+
+  cv.height=Math.max(
+   1,Math.round(innerHeight)
+  );
+
+  ctx.imageSmoothingEnabled=false;
+ }
+
+ window.addEventListener(
+  'resize',resize52
+ );
+
+ function randomType52(){
+
+  let r=Math.random()*100;
+
+  for(let i=0;i<weights.length;i++){
+
+   r-=weights[i];
+
+   if(r<0)return i;
+  }
+
+  return 5;
+ }
+
+ function safe52(x,y){
+
+  if(typeof gardenClear451==='function'){
+   return gardenClear451(x,y);
+  }
+
+  return x>45&&x<1555&&
+         y>45&&y<955;
+ }
+
+ function spawn52(near=false){
+
+  if(items.length>=30)return;
+
+  for(let i=0;i<100;i++){
+
+   let x,y;
+
+   if(near){
+
+    const angle=Math.random()*Math.PI*2;
+
+    const distance=65+Math.random()*180;
+
+    x=player.x+Math.cos(angle)*distance;
+
+    y=player.y+Math.sin(angle)*distance;
+
+   }else{
+
+    x=60+Math.random()*1480;
+
+    y=60+Math.random()*880;
+   }
+
+   if(!safe52(x,y))continue;
+
+   if(items.some(item=>
+    Math.hypot(item.x-x,item.y-y)<40
+   ))continue;
+
+   items.push({
+    x,
+    y,
+    k:randomType52()
+   });
+
+   return;
+  }
+ }
+
+ function notice52(message){
+
+  const el=$('collectNotice52');
+
+  el.textContent=message;
+  el.hidden=false;
+
+  clearTimeout(noticeTimer);
+
+  noticeTimer=setTimeout(()=>{
+   el.hidden=true;
+  },2200);
+ }
+
+ function stopJoy52(){
+
+  mx=0;
+  my=0;
+  pointer52=null;
+
+  $('collectStick52').style.transform='';
+ }
+
+ function close52(){
+
+  opened=false;
+  running=false;
+  external=false;
+
+  cancelAnimationFrame(animation52);
+
+  overlay.hidden=true;
+
+  overlay.classList.remove('external52');
+
+  items=[];
+  popups=[];
+
+  localKeys.clear();
+
+  stopJoy52();
+
+  clearTimeout(noticeTimer);
+  clearTimeout(comboTimer);
+
+  $('collectNotice52').hidden=true;
+  $('collectCombo52').hidden=true;
+  $('collectResult52').hidden=true;
+  $('collectWait52').hidden=true;
+ }
+
+ function valid52(){
+
+  if(external){
+
+   return !(active&&s);
+  }
+
+  return Boolean(
+   s&&s.status==='waiting'
+  );
+ }
+
+ function start52(mode=false){
+
+  if(!mode&&(!s||s.status!=='waiting')){
+   return;
+  }
+
+  if(mode&&active&&s)return;
+
+  cancelAnimationFrame(animation52);
+
+  opened=true;
+  running=true;
+  external=mode;
+
+  score=0;
+  count=0;
+  combo=0;
+
+  items=[];
+  popups=[];
+
+  localKeys.clear();
+
+  stopJoy52();
+
+  player.x=800;
+  player.y=220;
+  player.dir=0;
+  player.moving=false;
+
+  if(!safe52(player.x,player.y)){
+
+   for(let i=0;i<200;i++){
+
+    const x=60+Math.random()*1480;
+
+    const y=60+Math.random()*880;
+
+    if(safe52(x,y)){
+
+     player.x=x;
+     player.y=y;
+
+     break;
+    }
+   }
+  }
+
+  resize52();
+
+  overlay.hidden=false;
+
+  overlay.classList.toggle(
+   'external52',external
+  );
+
+  $('collectResult52').hidden=true;
+  $('collectCombo52').hidden=true;
+  $('collectNotice52').hidden=true;
+
+  $('collectWait52').hidden=!external;
+  $('collectExit52').hidden=external;
+  $('collectBack52').hidden=external;
+
+  $('collectScore52').textContent='점수 0';
+
+  $('collectTime52').textContent='00:30';
+
+  $('collectTime52').style.color='#fff';
+
+  if(!external){
+
+   $('collectPlayers52').textContent=
+    '대기 '+(s.players?.length||1)+'/7';
+  }
+
+  deadline=performance.now()+30000;
+
+  spawnAt=performance.now()+2000;
+
+  previous=performance.now();
+
+  for(let i=0;i<12;i++){
+
+   spawn52(i<6);
+  }
+
+  notice52(
+   '향수를 모아 최고 점수에 도전하세요!'
+  );
+
+  animation52=requestAnimationFrame(loop52);
+ }
+
+ function finish52(){
+
+  if(!running)return;
+
+  running=false;
+
+  localKeys.clear();
+
+  stopJoy52();
+
+  const record=score>best;
+
+  if(record){
+
+   best=score;
+
+   try{
+
+    localStorage.setItem(
+     'collectBest52',
+     String(best)
+    );
+
+   }catch(e){}
+  }
+
+  $('collectFinal52').textContent=
+   score+'점';
+
+  $('collectBest52').textContent=
+   (record?'🏆 신기록! ':'최고 기록: ')+
+   best+'점';
+
+  $('collectCount52').textContent=
+   '수집한 향수 '+count+'개';
+
+  $('collectResult52').hidden=false;
+
+  sound52('revive');
+ }
+
+ function pickup52(){
+
+  if(!opened||!running)return;
+
+  if(performance.now()>=deadline){
+
+   finish52();
+
+   return;
+  }
+
+  let index=-1;
+  let nearest=65;
+
+  for(let i=0;i<items.length;i++){
+
+   const d=Math.hypot(
+    items[i].x-player.x,
+    items[i].y-player.y
+   );
+
+   if(d<nearest){
+
+    nearest=d;
+    index=i;
+   }
+  }
+
+  if(index<0){
+
+   notice52('향수에 더 가까이 가세요!');
+
+   return;
+  }
+
+  const item=items.splice(index,1)[0];
+
+  let points=values[item.k];
+
+  count++;
+  combo++;
+
+  if(combo%5===0){
+
+   points+=50;
+
+   $('collectCombo52').textContent=
+    '🔥 '+combo+' COMBO! +50점';
+
+  }else{
+
+   $('collectCombo52').textContent=
+    combo+' COMBO!';
+  }
+
+  $('collectCombo52').hidden=false;
+
+  clearTimeout(comboTimer);
+
+  comboTimer=setTimeout(()=>{
+
+   $('collectCombo52').hidden=true;
+
+  },1000);
+
+  score+=points;
+
+  $('collectScore52').textContent=
+   '점수 '+score;
+
+  popups.push({
+   x:item.x,
+   y:item.y,
+   value:points,
+   born:performance.now(),
+   color:palette[item.k]
+  });
+
+  notice52(
+   scents[item.k]+' 획득! +'+points+'점'
+  );
+
+  sound52('special',item.k);
+
+  vibrate52(20);
+ }
+
+ function move52(dt){
+
+  let x=mx;
+  let y=my;
+
+  if(localKeys.has('ArrowLeft')||
+     localKeys.has('a'))x=-1;
+
+  if(localKeys.has('ArrowRight')||
+     localKeys.has('d'))x=1;
+
+  if(localKeys.has('ArrowUp')||
+     localKeys.has('w'))y=-1;
+
+  if(localKeys.has('ArrowDown')||
+     localKeys.has('s'))y=1;
+
+  const length=Math.hypot(x,y);
+
+  if(length>1){
+
+   x/=length;
+   y/=length;
+  }
+
+  player.moving=Boolean(x||y);
+
+  if(!player.moving)return;
+
+  if(Math.abs(x)>Math.abs(y)){
+
+   player.dir=x<0?1:2;
+
+  }else{
+
+   player.dir=y<0?3:0;
+  }
+
+  const nx=player.x+x*300*dt;
+
+  const ny=player.y+y*300*dt;
+
+  if(typeof gardenMove451==='function'){
+
+   const next=gardenMove451(
+    player.x,player.y,nx,ny
+   );
+
+   player.x=next.x;
+   player.y=next.y;
+
+  }else{
+
+   if(safe52(nx,player.y)){
+
+    player.x=nx;
+   }
+
+   if(safe52(player.x,ny)){
+
+    player.y=ny;
+   }
+  }
+ }
+
+ function drawItem52(item,now){
+
+  const bob=Math.sin(
+   now/220+item.x
+  )*4;
+
+  const x=item.x;
+
+  const y=item.y+bob;
+
+  ctx.save();
+
+  ctx.fillStyle=palette[item.k];
+
+  ctx.globalAlpha=.5;
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+   x,y+14,22,7,0,0,Math.PI*2
+  );
+
+  ctx.fill();
+
+  ctx.globalAlpha=1;
+
+  if(ready(assets.perfumes)){
+
+   ctx.drawImage(
+    assets.perfumes,
+    item.k*128,0,128,128,
+    x-22,y-25,44,44
+   );
+
+  }else{
+
+   ctx.fillStyle=palette[item.k];
+
+   ctx.fillRect(
+    x-12,y-15,24,30
+   );
+
+   ctx.fillStyle='#fff';
+
+   ctx.fillRect(
+    x-5,y-22,10,7
+   );
+  }
+
+  ctx.font='bold 17px sans-serif';
+
+  ctx.textAlign='center';
+
+  ctx.strokeStyle='#302538';
+
+  ctx.lineWidth=4;
+
+  ctx.fillStyle='#ffffff';
+
+  ctx.strokeText(
+   '+'+values[item.k],x,y-29
+  );
+
+  ctx.fillText(
+   '+'+values[item.k],x,y-29
+  );
+
+  ctx.restore();
+ }
+
+ function draw52(now){
+
+  ctx.setTransform(1,0,0,1,0,0);
+
+  ctx.fillStyle='#302538';
+
+  ctx.fillRect(
+   0,0,cv.width,cv.height
+  );
+
+  const scale=Math.max(
+   cv.width/W,
+   cv.height/H,
+   Math.min(cv.width/1000,cv.height/600)
+  );
+
+  const vw=cv.width/scale;
+
+  const vh=cv.height/scale;
+
+  const camX=Math.max(
+   0,
+   Math.min(W-vw,player.x-vw/2)
+  );
+
+  const camY=Math.max(
+   0,
+   Math.min(H-vh,player.y-vh/2)
+  );
+
+  ctx.save();
+
+  ctx.scale(scale,scale);
+
+  ctx.translate(-camX,-camY);
+
+  if(ready(assets.map)){
+
+   ctx.drawImage(
+    assets.map,0,0,W,H
+   );
+
+  }else{
+
+   ctx.fillStyle='#789660';
+
+   ctx.fillRect(0,0,W,H);
+  }
+
+  for(const item of items){
+
+   drawItem52(item,now);
+  }
+
+  ctx.strokeStyle='#ffffff66';
+
+  ctx.lineWidth=2;
+
+  ctx.beginPath();
+
+  ctx.arc(
+   player.x,player.y,65,0,Math.PI*2
+  );
+
+  ctx.stroke();
+
+  ctx.fillStyle='#30253855';
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+   player.x,
+   player.y+5,
+   18,6,0,0,Math.PI*2
+  );
+
+  ctx.fill();
+
+  const frame=player.moving
+   ?Math.floor(now/120)%4
+   :0;
+
+  if(ready(assets.characters)){
+
+   characterSprite(
+    ctx,
+    selected,
+    player.dir,
+    frame,
+    player.x-23,
+    player.y-58,
+    46,64
+   );
+
+  }else{
+
+   ctx.fillStyle='#dac5f0';
+
+   ctx.fillRect(
+    player.x-12,
+    player.y-32,
+    24,35
+   );
+  }
+
+  ctx.font='bold 15px sans-serif';
+
+  ctx.textAlign='center';
+
+  ctx.fillStyle='#fff2a6';
+
+  ctx.strokeStyle='#302538';
+
+  ctx.lineWidth=4;
+
+  ctx.strokeText(
+   '나',player.x,player.y-67
+  );
+
+  ctx.fillText(
+   '나',player.x,player.y-67
+  );
+
+  popups=popups.filter(
+   p=>now-p.born<900
+  );
+
+  for(const p of popups){
+
+   const t=(now-p.born)/900;
+
+   ctx.globalAlpha=1-t;
+
+   ctx.font='bold 26px sans-serif';
+
+   ctx.fillStyle=p.color;
+
+   ctx.strokeStyle='#302538';
+
+   ctx.lineWidth=4;
+
+   ctx.strokeText(
+    '+'+p.value,
+    p.x,p.y-30-t*60
+   );
+
+   ctx.fillText(
+    '+'+p.value,
+    p.x,p.y-30-t*60
+   );
+  }
+
+  ctx.globalAlpha=1;
+
+  ctx.restore();
+ }
+
+ function loop52(now){
+
+  if(!opened)return;
+
+  if(!valid52()){
+
+   close52();
+
+   return;
+  }
+
+  const dt=Math.min(
+   .05,
+   Math.max(0,(now-previous)/1000)
+  );
+
+  previous=now;
+
+  if(running){
+
+   const remaining=Math.max(
+    0,
+    Math.ceil((deadline-now)/1000)
+   );
+
+   $('collectTime52').textContent=
+    '00:'+String(remaining).padStart(2,'0');
+
+   $('collectTime52').style.color=
+    remaining<=5?'#ff7285':'#ffffff';
+
+   if(remaining<=0){
+
+    finish52();
+
+   }else{
+
+    move52(dt);
+
+    if(now>=spawnAt){
+
+     spawn52(true);
+
+     spawnAt=now+2000;
+    }
+   }
+
+   draw52(now);
+  }
+
+  animation52=requestAnimationFrame(loop52);
+ }
+
+ const joystick=$('collectJoy52');
+
+ function moveJoy52(e){
+
+  const r=joystick.getBoundingClientRect();
+
+  let x=e.clientX-r.left-r.width/2;
+
+  let y=e.clientY-r.top-r.height/2;
+
+  const radius=r.width*.32;
+
+  const d=Math.hypot(x,y);
+
+  if(d>radius){
+
+   x*=radius/d;
+
+   y*=radius/d;
+  }
+
+  mx=x/radius;
+
+  my=y/radius;
+
+  $('collectStick52').style.transform=
+   `translate(${x}px,${y}px)`;
+ }
+
+ joystick.onpointerdown=e=>{
+
+  if(!running||pointer52!==null)return;
+
+  e.preventDefault();
+
+  pointer52=e.pointerId;
+
+  joystick.setPointerCapture(
+   pointer52
+  );
+
+  moveJoy52(e);
+ };
+
+ joystick.onpointermove=e=>{
+
+  if(e.pointerId===pointer52){
+
+   moveJoy52(e);
+  }
+ };
+
+ joystick.onpointerup=e=>{
+
+  if(e.pointerId===pointer52){
+
+   stopJoy52();
+  }
+ };
+
+ joystick.onpointercancel=stopJoy52;
+
+ joystick.onlostpointercapture=stopJoy52;
+
+ window.addEventListener('blur',()=>{
+
+  localKeys.clear();
+
+  stopJoy52();
+ });
+
+ window.addEventListener('keydown',e=>{
+
+  if(!opened||!running)return;
+
+  if([
+   'ArrowUp','ArrowDown',
+   'ArrowLeft','ArrowRight',
+   'w','a','s','d'
+  ].includes(e.key)){
+
+   e.preventDefault();
+
+   localKeys.add(e.key);
+  }
+
+  if(!e.repeat&&
+   (e.key==='c'||e.code==='Space')){
+
+   e.preventDefault();
+
+   pickup52();
+  }
+ });
+
+ window.addEventListener('keyup',e=>{
+
+  localKeys.delete(e.key);
+ });
+
+ challenge.onclick=()=>start52(false);
+
+ $('collectPickup52').onclick=pickup52;
+
+ $('collectExit52').onclick=close52;
+
+ $('collectRetry52').onclick=()=>{
+
+  start52(external);
+ };
+
+ $('collectBack52').onclick=close52;
+
+ function renderAvailability52(data){
+
+  canCreate=data.can_create===true;
+
+  const waitBox=$('collectWait52');
+
+  const createButton=$('collectCreate52');
+
+  const homeCreate=$('create');
+
+  if(homeCreate){
+
+   homeCreate.disabled=!canCreate;
+  }
+
+  $('collectWaitCount52').textContent=
+   '방 '+data.rooms+'/4 · '+
+   '참가자 '+data.players+'/28명';
+
+  if(!canCreate){
+
+   if(!opened){
+
+    start52(true);
+   }
+
+   if(external){
+
+    waitBox.hidden=false;
+
+    waitBox.classList.remove('available');
+
+    $('collectWaitTitle52').textContent=
+     '🔴 모든 방이 사용 중입니다';
+
+    createButton.hidden=true;
+
+    $('collectPlayers52').textContent=
+     '서버 '+data.players+'/28';
+   }
+
+  }else if(opened&&external){
+
+   waitBox.hidden=false;
+
+   waitBox.classList.add('available');
+
+   $('collectWaitTitle52').textContent=
+    '🟢 지금 방을 만들 수 있습니다!';
+
+   createButton.hidden=false;
+
+   createButton.disabled=entering;
+
+   $('collectPlayers52').textContent=
+    '서버 '+data.players+'/28';
+
+   if(previousAvailable===false){
+
+    notice52(
+     '🎉 방 생성이 가능해졌습니다!'
+    );
+
+    sound52('revive');
+
+    vibrate52([100,50,100]);
+   }
+  }
+
+  previousAvailable=canCreate;
+ }
+
+ async function checkRooms52(){
+
+  if(checking||entering||busy)return;
+
+  if(active&&s){
+
+   if(opened&&external){
+
+    close52();
+   }
+
+   return;
+  }
+
+  checking=true;
+
+  try{
+
+   const {data:sessionData}=
+    await db.auth.getSession();
+
+   if(!sessionData.session)return;
+
+   const data=await rpc(
+    'room_availability'
+   );
+
+   if(active&&s)return;
+
+   if(entering)return;
+
+   if(!data||
+      typeof data.can_create!=='boolean'){
+
+    throw new Error(
+     '방 상태 확인 실패'
+    );
+   }
+
+   renderAvailability52(data);
+
+  }catch(e){
+
+   console.warn(
+    '방 생성 가능 여부 확인 실패',e
+   );
+
+   canCreate=false;
+
+   if(opened&&external){
+
+    $('collectWait52')
+     .classList.remove('available');
+
+    $('collectWaitTitle52').textContent=
+     '서버 연결 확인 중...';
+
+    $('collectCreate52').hidden=true;
+   }
+
+  }finally{
+
+   checking=false;
+  }
+ }
+
+ function getName52(){
+
+  const field=$('name');
+
+  if(!field)return false;
+
+  if(field.value.trim())return true;
+
+  const name=prompt(
+   '사용할 닉네임을 입력하세요.',
+   '조향사'
+  );
+
+  if(name===null)return false;
+
+  field.value=
+   name.trim().slice(0,12)||'조향사';
+
+  return true;
+ }
+
+ $('collectCreate52').onclick=async()=>{
+
+  if(entering||!canCreate)return;
+
+  if(!getName52())return;
+
+  entering=true;
+
+  $('collectCreate52').disabled=true;
+
+  try{
+
+   const data=await rpc(
+    'room_availability'
+   );
+
+   if(!data.can_create){
+
+    renderAvailability52(data);
+
+    notice52(
+     '다른 참가자가 먼저 방을 만들었습니다.'
+    );
+
+    return;
+   }
+
+   await enter(true);
+
+   if(active&&s){
+
+    close52();
+
+   }else{
+
+    notice52(
+     '방 생성 실패. 다시 시도해 주세요.'
+    );
+   }
+
+  }catch(e){
+
+   notice52(
+    '방 생성 실패. 다시 시도해 주세요.'
+   );
+
+  }finally{
+
+   entering=false;
+
+   $('collectCreate52').disabled=false;
+
+   checkRooms52();
+  }
+ };
+
+ $('collectJoin52').onclick=async()=>{
+
+  if(entering)return;
+
+  const code=prompt(
+   '참가할 방 코드 6자리를 입력하세요.'
+  );
+
+  if(!code)return;
+
+  if(!/^\d{6}$/.test(code.trim())){
+
+   notice52(
+    '방 코드는 숫자 6자리입니다.'
+   );
+
+   return;
+  }
+
+  if(!getName52())return;
+
+  const codeField=$('code');
+
+  if(!codeField){
+
+   notice52(
+    '방 코드 입력란을 찾을 수 없습니다.'
+   );
+
+   return;
+  }
+
+  entering=true;
+
+  $('collectJoin52').disabled=true;
+
+  try{
+
+   codeField.value=code.trim();
+
+   await enter(false);
+
+   if(active&&s){
+
+    close52();
+
+   }else{
+
+    notice52(
+     '입장할 수 없는 방입니다.'
+    );
+   }
+
+  }catch(e){
+
+   notice52(
+    '입장할 수 없는 방입니다.'
+   );
+
+  }finally{
+
+   entering=false;
+
+   $('collectJoin52').disabled=false;
+
+   checkRooms52();
+  }
+ };
+
+ const previousUpdate52=update;
+
+ update=function(n){
+
+  const oldCount=s?.players?.length||0;
+
+  const result=previousUpdate52(n);
+
+  if(!opened)return result;
+
+  if(external){
+
+   if(active&&s){
+
+    close52();
+   }
+
+   return result;
+  }
+
+  if(!s||s.status!=='waiting'){
+
+   close52();
+
+   return result;
+  }
+
+  const newCount=s.players?.length||0;
+
+  $('collectPlayers52').textContent=
+   '대기 '+newCount+'/7';
+
+  if(newCount>oldCount){
+
+   notice52(
+    '🎉 새로운 참가자가 입장했습니다!'
+   );
+
+   sound52('revive');
+
+   vibrate52(100);
+  }
+
+  return result;
+ };
+
+ const previousReset52=reset;
+
+ reset=function(){
+
+  const wasExternal=external;
+
+  if(!entering||!wasExternal){
+
+   close52();
+  }
+
+  const result=previousReset52();
+
+  setTimeout(checkRooms52,500);
+
+  return result;
+ };
+
+ setInterval(checkRooms52,3000);
+
+ setTimeout(checkRooms52,500);
+
+})();
+</script>
