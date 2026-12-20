@@ -5014,3 +5014,68 @@ function tutorialSync10() {
 
 requestAnimationFrame(tutorialSync10);
 </script>
+<script>
+const deathSprite50 = new Image();
+deathSprite50.src = '/characters_death.png';
+
+const deathTimes50 = new Map();
+const originalDrawPlayer50 = drawPlayer;
+
+drawPlayer = function(v,z,now){
+
+ if(!v.dead){
+  deathTimes50.delete(v.id);
+  return originalDrawPlayer50(v,z,now);
+ }
+
+ if(!deathTimes50.has(v.id)){
+  deathTimes50.set(v.id,now);
+ }
+
+ if(!deathSprite50.complete ||
+    !deathSprite50.naturalWidth){
+  return originalDrawPlayer50(v,z,now);
+ }
+
+ const elapsed =
+  now-deathTimes50.get(v.id);
+
+ const frame = Math.max(
+  0,
+  Math.min(3,Math.floor(elapsed/200))
+ );
+
+ const type = Math.max(
+  0,
+  Math.min(5,Number(v.character_type)||0)
+ );
+
+ const sw = deathSprite50.naturalWidth/4;
+ const sh = deathSprite50.naturalHeight/6;
+
+ const w = 70;
+ const h = 70;
+
+ g.save();
+ g.imageSmoothingEnabled = false;
+
+ g.drawImage(
+  deathSprite50,
+  frame*sw,
+  type*sh,
+  sw,sh,
+  z.x-w/2,
+  z.y-h+15,
+  w,h
+ );
+
+ g.restore();
+};
+
+const deathReset50 = reset;
+
+reset = function(){
+ deathTimes50.clear();
+ return deathReset50();
+};
+</script>
