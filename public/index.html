@@ -5206,3 +5206,126 @@ gardenPath451 = function(ax,ay,bx,by){
  pointer-events: none !important;
 }
 </style>
+<script>
+const miniPerfumeColors503 = [
+ '#ffe36b',
+ '#ff9dcc',
+ '#ffa65c',
+ '#b795ff',
+ '#78c9ff',
+ '#91ed83'
+];
+
+const miniSupportColors503 = [
+ '#ff5555',
+ '#55baff',
+ '#91ed83'
+];
+
+function miniItems503(){
+
+ requestAnimationFrame(miniItems503);
+
+ if(s?.status !== 'playing') return;
+
+ const map = document.getElementById(
+  'minimap47'
+ );
+
+ if(!map) return;
+
+ const ctx = map.getContext('2d');
+
+ const sx = map.width / 1600;
+ const sy = map.height / 1000;
+
+ ctx.save();
+
+ // 향수 아이템 표시
+
+ for(const item of (s.items || [])){
+
+  const x = item.x * sx;
+  const y = item.y * sy;
+
+  const k = Number(
+   item.perfume_type ?? item.k ?? 0
+  );
+
+  ctx.beginPath();
+  ctx.arc(x,y,4,0,Math.PI*2);
+
+  ctx.fillStyle =
+   miniPerfumeColors503[k] || '#ffffff';
+
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+ }
+
+ // 보조 아이템 표시
+
+ for(const item of (s.support_items || [])){
+
+  const x = item.x * sx;
+  const y = item.y * sy;
+
+  const k = Number(item.kind ?? 0);
+
+  ctx.fillStyle =
+   miniSupportColors503[k] || '#ffffff';
+
+  ctx.fillRect(x-4,y-4,8,8);
+
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x-4,y-4,8,8);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 7px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.fillText(
+   ['+','S','»'][k] || '?',
+   x,y
+  );
+ }
+
+ ctx.restore();
+}
+
+requestAnimationFrame(miniItems503);
+</script>
+<script>
+drawSupport46 = function(item){
+
+ const icons = ['❤️','🛡️','⚡'];
+
+ const k = Number(item.kind ?? 0);
+
+ const x = item.x;
+ const y = item.y;
+
+ g.save();
+
+ g.globalAlpha = 1;
+ g.globalCompositeOperation = 'source-over';
+
+ g.shadowBlur = 0;
+ g.shadowColor = 'transparent';
+
+ g.font = '30px sans-serif';
+ g.textAlign = 'center';
+ g.textBaseline = 'middle';
+
+ g.fillText(
+  icons[k] || '✨',
+  x,y
+ );
+
+ g.restore();
+};
+</script>
