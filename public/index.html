@@ -5079,3 +5079,35 @@ reset = function(){
  return deathReset50();
 };
 </script>
+<script>
+const oldSprite501 = characterSprite;
+
+characterSprite = function(
+ ctx,type,dir,frame,x,y,w,h
+){
+ if(Number(type)!==1 && Number(type)!==2){
+  return oldSprite501(
+   ctx,type,dir,frame,x,y,w,h
+  );
+ }
+
+ ctx.save();
+
+ ctx.beginPath();
+ ctx.rect(
+  x,
+  y+h*0.08,
+  w,
+  h*0.92
+ );
+ ctx.clip();
+
+ try{
+  return oldSprite501(
+   ctx,type,dir,frame,x,y,w,h
+  );
+ }finally{
+  ctx.restore();
+ }
+};
+</script>
