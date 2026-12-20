@@ -7087,3 +7087,381 @@ drawSupport46 = function(item){
 
 })();
 </script>
+<style>
+#serverStatus521{
+ margin:12px auto;
+ padding:12px;
+ border:1px solid #bba2d5;
+ border-radius:15px;
+ background:#302538;
+ color:white;
+ max-width:400px;
+}
+#serverHeader521{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ font-size:12px;
+}
+#serverStats521{
+ display:flex;
+ justify-content:space-around;
+ margin:10px 0;
+ text-align:center;
+}
+#serverStats521 strong{
+ display:block;
+ font-size:24px;
+ margin-top:4px;
+}
+#serverRooms521{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:6px;
+}
+.serverRoom521{
+ padding:8px 2px;
+ background:#493b56;
+ border-radius:9px;
+ text-align:center;
+ font-size:11px;
+}
+.serverRoom521.used{
+ background:#77569c;
+}
+.serverRoom521.free{
+ background:#285e43;
+}
+#serverConnection521{
+ color:#91ed83;
+}
+#serverMessage521{
+ margin-top:8px;
+ text-align:center;
+ font-size:11px;
+}
+</style>
+
+<script>
+(function(){
+
+ document.title='PERFUME WORLD V5.2.1';
+
+ const subtitle=document.querySelector('.subtitle');
+
+ if(subtitle){
+  subtitle.textContent='PERFUME WORLD V5.2.1';
+ }
+
+ const createButton=$('create');
+ const overlay=$('collect52');
+
+ if(!createButton||!overlay)return;
+
+ const originalCreateText=createButton.textContent;
+
+ const panel=document.createElement('div');
+
+ panel.id='serverStatus521';
+
+ panel.innerHTML=`
+ <div id="serverHeader521">
+  <strong>📡 실시간 서버 현황</strong>
+  <span id="serverConnection521">
+   연결 확인 중
+  </span>
+ </div>
+
+ <div id="serverStats521">
+  <div>
+   생성된 방
+   <strong id="serverRoomCount521">- / 4</strong>
+  </div>
+
+  <div>
+   전체 참가자
+   <strong id="serverPlayerCount521">- / 28</strong>
+  </div>
+ </div>
+
+ <div id="serverRooms521"></div>
+
+ <div id="serverMessage521">
+  서버 상태를 확인하고 있습니다.
+ </div>
+ `;
+
+ createButton.before(panel);
+
+ let availability=null;
+ let requested=false;
+ let checking=false;
+ let creating=false;
+
+ const roomIcons=$('serverRooms521');
+
+ for(let i=0;i<4;i++){
+
+  const room=document.createElement('div');
+
+  room.className='serverRoom521';
+
+  room.innerHTML=`
+   <div style="font-size:22px">🚪</div>
+   <div>슬롯 ${i+1}</div>
+   <div class="roomState521">확인 중</div>
+  `;
+
+  roomIcons.appendChild(room);
+ }
+
+ function render521(data){
+
+  availability=data;
+
+  const rooms=Number(data.rooms)||0;
+  const players=Number(data.players)||0;
+
+  $('serverRoomCount521').textContent=
+   rooms+' / 4';
+
+  $('serverPlayerCount521').textContent=
+   players+' / 28';
+
+  $('serverConnection521').textContent=
+   '● 연결됨';
+
+  $('serverConnection521').style.color=
+   '#91ed83';
+
+  [...roomIcons.children].forEach((el,i)=>{
+
+   const used=i<rooms;
+
+   el.classList.toggle('used',used);
+   el.classList.toggle('free',!used);
+
+   el.querySelector('.roomState521')
+   .textContent=used?'사용 중':'생성 가능';
+  });
+
+  createButton.disabled=creating;
+
+  if(data.can_create){
+
+   createButton.textContent=
+    originalCreateText;
+
+   $('serverMessage521').textContent=
+    '🟢 지금 방을 만들 수 있습니다!';
+
+   $('serverMessage521').style.color=
+    '#91ed83';
+
+  }else{
+
+   createButton.textContent=
+    '게임 만들기 · 대기 필요';
+
+   $('serverMessage521').textContent=
+    '🔴 모든 방이 사용 중입니다';
+
+   $('serverMessage521').style.color=
+    '#ff9da8';
+  }
+ }
+
+ // 기존 자동 대기방 진입 방지
+ // 사용자가 게임 만들기를 누른 경우만 허용
+
+ function protectHome521(){
+
+  if(active&&s){
+
+   requested=false;
+   return;
+  }
+
+  if(!requested&&!overlay.hidden&&
+     overlay.classList.contains('external52')){
+
+   $('collectExit52').click();
+  }
+
+  if(!creating){
+
+   createButton.disabled=false;
+  }
+ }
+
+ const observer521=new MutationObserver(
+  protectHome521
+ );
+
+ observer521.observe(overlay,{
+  attributes:true,
+  attributeFilter:['hidden','class']
+ });
+
+ observer521.observe(createButton,{
+  attributes:true,
+  attributeFilter:['disabled']
+ });
+
+ // 대기방 진입 요청
+
+ function openWaiting521(){
+
+  requested=true;
+
+  // 기존 V5.2의 서버 확인 기능이
+  // 대기방을 열도록 허용
+  $('serverMessage521').textContent=
+   '향수 수집 대기방에 입장합니다...';
+ }
+
+ // 게임 만들기 버튼 동작 변경
+
+ createButton.addEventListener(
+  'click',
+  async function(e){
+
+   e.preventDefault();
+   e.stopImmediatePropagation();
+
+   if(creating)return;
+
+   creating=true;
+
+   createButton.disabled=true;
+
+   try{
+
+    const data=await rpc(
+     'room_availability'
+    );
+
+    render521(data);
+
+    if(!data.can_create){
+
+     openWaiting521();
+
+     return;
+    }
+
+    requested=false;
+
+    await enter(true);
+
+   }catch(err){
+
+    $('serverMessage521').textContent=
+     '서버 연결을 확인해 주세요.';
+
+   }finally{
+
+    creating=false;
+
+    createButton.disabled=false;
+   }
+  },
+  true
+ );
+
+ // 메인 화면 돌아가기 버튼
+
+ const back=document.createElement('button');
+
+ back.id='mainBack521';
+
+ back.textContent='메인 화면 돌아가기';
+
+ back.style.cssText=`
+  position:absolute;
+  right:8px;
+  top:48px;
+  z-index:10;
+  font-size:11px;
+ `;
+
+ back.hidden=true;
+
+ overlay.appendChild(back);
+
+ back.onclick=function(){
+
+  requested=false;
+
+  $('collectExit52').click();
+
+  back.hidden=true;
+
+  if(availability){
+
+   render521(availability);
+  }
+ };
+
+ function updateBack521(){
+
+  back.hidden=
+   overlay.hidden||
+   !overlay.classList.contains('external52');
+ }
+
+ const backObserver521=
+  new MutationObserver(updateBack521);
+
+ backObserver521.observe(overlay,{
+  attributes:true,
+  attributeFilter:['hidden','class']
+ });
+
+ // 서버 현황 갱신
+
+ async function refresh521(){
+
+  protectHome521();
+
+  if(checking||creating||active)return;
+
+  checking=true;
+
+  try{
+
+   const {data:sessionData}=
+    await db.auth.getSession();
+
+   if(!sessionData.session)return;
+
+   const data=await rpc(
+    'room_availability'
+   );
+
+   render521(data);
+
+   protectHome521();
+
+  }catch(e){
+
+   $('serverConnection521').textContent=
+    '● 연결 확인 중';
+
+   $('serverConnection521').style.color=
+    '#ffe36b';
+
+  }finally{
+
+   checking=false;
+  }
+ }
+
+ setInterval(refresh521,3000);
+
+ setTimeout(refresh521,500);
+
+ protectHome521();
+
+})();
+                   </script>
