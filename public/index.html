@@ -4955,3 +4955,62 @@ reset=function(){
 };
 
 </script>
+<script>
+const tutorialDraw10 = tutorialDraw492;
+
+tutorialDraw492 = function(step, now) {
+ const remain = remaining492();
+
+ const elapsed = 13 - remain / 1000;
+
+ const newStep = Math.max(
+  0,
+  Math.min(4, Math.floor(elapsed / 2))
+ );
+
+ return tutorialDraw10(newStep, now);
+};
+
+function tutorialSync10() {
+
+ requestAnimationFrame(tutorialSync10);
+
+ if(s?.status !== 'playing') return;
+
+ const remain = remaining492() / 1000;
+
+ if(remain <= 3 || remain > 13) return;
+
+ const step = Math.max(
+  0,
+  Math.min(4, Math.floor((13-remain)/2))
+ );
+
+ const title = document.getElementById(
+  'tutorialTitle492'
+ );
+
+ const desc = document.getElementById(
+  'tutorialDesc492'
+ );
+
+ const bar = document.getElementById(
+  'tutorialBar492'
+ );
+
+ if(title){
+  title.textContent = tutorialSteps492[step][0];
+ }
+
+ if(desc){
+  desc.textContent = tutorialSteps492[step][1];
+ }
+
+ if(bar){
+  bar.style.width =
+   Math.min(100,(13-remain)*10)+'%';
+ }
+}
+
+requestAnimationFrame(tutorialSync10);
+</script>
