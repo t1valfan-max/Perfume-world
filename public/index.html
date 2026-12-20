@@ -3966,3 +3966,531 @@ wrongObserver491.observe(quizCard491,{
  characterData:true
 });
 </script>
+<script>
+document.title='PERFUME WORLD V4.9.2';
+
+const tutorialSteps492=[
+ ['이동하기','왼쪽 조이스틱을 움직이세요.'],
+ ['기본 향수 공격','공격 버튼으로 상대를 공격하세요.'],
+ ['아이템 줍기','향수에 접근하여 줍기 버튼을 누르세요.'],
+ ['특수 향수 공격','향수별 고유 능력을 사용하세요.'],
+ ['부활하기','5문제 중 3문제 이상 맞히세요!']
+];
+
+const tutorialStyle492=document.createElement('style');
+
+tutorialStyle492.textContent=`
+ #tutorial492{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:rgba(22,17,32,.94);
+  color:white;
+ }
+
+ #tutorialCard492{
+  width:min(480px,85vw);
+  text-align:center;
+ }
+
+ #tutorialCanvas492{
+  position:static!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:43vh!important;
+  object-fit:contain;
+  border:2px solid #b795ff;
+  border-radius:12px;
+  image-rendering:pixelated;
+ }
+
+ #tutorialTitle492{
+  font-size:20px;
+  font-weight:900;
+  margin:6px;
+ }
+
+ #tutorialDesc492{
+  font-size:13px;
+  margin:6px;
+ }
+
+ #tutorialCount492{
+  font-size:14px;
+  font-weight:bold;
+  color:#dfc5ff;
+ }
+
+ #tutorialBar492{
+  height:6px;
+  background:#ffffff33;
+  border-radius:10px;
+  overflow:hidden;
+  margin:10px 0;
+ }
+
+ #tutorialFill492{
+  height:100%;
+  background:#b795ff;
+ }
+`;
+
+document.head.appendChild(tutorialStyle492);
+
+const tutorial492=document.createElement('div');
+
+tutorial492.id='tutorial492';
+
+tutorial492.innerHTML=`
+ <div id="tutorialCard492">
+  <div style="font-size:11px;color:#d9bcff">
+   PERFUME WORLD
+  </div>
+
+  <div id="tutorialTitle492">
+   전투 준비!
+  </div>
+
+  <canvas id="tutorialCanvas492"
+   width="400" height="180"></canvas>
+
+  <div id="tutorialDesc492"></div>
+
+  <div id="tutorialBar492">
+   <div id="tutorialFill492"></div>
+  </div>
+
+  <div id="tutorialCount492"></div>
+ </div>
+`;
+
+document.body.appendChild(tutorial492);
+
+const tc492=document.getElementById(
+ 'tutorialCanvas492'
+);
+
+const tg492=tc492.getContext('2d');
+
+tg492.imageSmoothingEnabled=false;
+
+let clockOffset492=0;
+let preparing492=false;
+let lastCount492=-1;
+let battleStarted492=false;
+
+function remaining492(){
+
+ if(!s?.battle_start_at) return 0;
+
+ return Math.max(
+  0,
+  Date.parse(s.battle_start_at)
+  -Date.now()-clockOffset492
+ );
+}
+
+const updateBefore492=update;
+
+update=function(n){
+
+ if(n?.server_now){
+  clockOffset492=
+   Date.parse(n.server_now)-Date.now();
+ }
+
+ updateBefore492(n);
+};
+
+const enqueueBefore492=enqueue;
+
+enqueue=function(a){
+
+ if(remaining492()>0 &&
+ ['attack','special','pickup'].includes(a)){
+  return;
+ }
+
+ return enqueueBefore492(a);
+};
+
+const movementBefore492=movement;
+
+movement=function(){
+
+ const m=movementBefore492();
+
+ if(remaining492()>0){
+
+  if(Array.isArray(m)) return [0,0];
+
+  return {...m,x:0,y:0,dx:0,dy:0};
+ }
+
+ return m;
+};
+
+function tutorialCharacter492(
+ type,x,y,dir,frame
+){
+
+ characterSprite(
+  tg492,type,dir,frame,
+  x-18,y-48,36,52
+ );
+}
+
+function tutorialText492(
+ value,x,y,size,color='#ffffff'
+){
+
+ tg492.fillStyle=color;
+ tg492.font=`bold ${size}px sans-serif`;
+ tg492.textAlign='center';
+ tg492.fillText(value,x,y);
+}
+
+function tutorialDraw492(step,now){
+
+ tg492.clearRect(0,0,400,180);
+
+ tg492.fillStyle='#587348';
+ tg492.fillRect(0,0,400,180);
+
+ tg492.fillStyle='#e3d2a8';
+ tg492.fillRect(0,65,400,60);
+
+ tg492.fillStyle='#ffffff12';
+
+ for(let i=0;i<400;i+=25){
+  tg492.fillRect(i,0,1,180);
+ }
+
+ const frame=Math.floor(now/130)%4;
+ const pulse=(now%1200)/1200;
+
+ let x=135;
+
+ if(step===0){
+  x=150+Math.sin(now/500)*55;
+ }
+
+ tutorialCharacter492(
+  selected,x,112,
+  step===0?2:0,frame
+ );
+
+ if(step===1 || step===3){
+
+  tutorialCharacter492(
+   (selected+1)%6,265,112,1,0
+  );
+
+  tg492.fillStyle=step===3
+   ?'#b795ff':'#effaff';
+
+  for(let i=0;i<15;i++){
+
+   const px=155+pulse*90+i*2;
+   const py=85+Math.sin(i*2)*13;
+
+   tg492.globalAlpha=1-pulse;
+   tg492.fillRect(px,py,4,4);
+  }
+
+  tg492.globalAlpha=1;
+
+  tutorialText492(
+   step===3?'-50':'-10',
+   265,48-pulse*15,19,'#ff7272'
+  );
+ }
+
+ if(step===2){
+
+  if(assets.perfumes?.naturalWidth){
+
+   const img=assets.perfumes;
+   const sw=img.naturalWidth/6;
+
+   tg492.drawImage(
+    img,0,0,sw,img.naturalHeight,
+    205,66,36,44
+   );
+
+  }else{
+   tutorialText492('🧴',225,100,30);
+  }
+
+  tutorialText492(
+   '아이템 획득!',225,48,14,'#fff0a6'
+  );
+ }
+
+ if(step===4){
+
+  tg492.fillStyle='#fff7ef';
+  tg492.fillRect(70,15,260,150);
+
+  tutorialText492(
+   '부활 퀴즈',200,40,19,'#493649'
+  );
+
+  tutorialText492(
+   '가장 먼저 느껴지는 향은?',
+   200,70,14,'#493649'
+  );
+
+  tg492.fillStyle='#c9f0d4';
+  tg492.fillRect(95,85,210,35);
+
+  tutorialText492(
+   '✓ 탑 노트',200,108,17,'#237747'
+  );
+
+  tutorialText492(
+   '3 / 5 정답이면 부활!',
+   200,145,14,'#493649'
+  );
+
+  return;
+ }
+
+ // 조이스틱
+
+ tg492.fillStyle='#ffffff44';
+ tg492.beginPath();
+ tg492.arc(35,145,25,0,Math.PI*2);
+ tg492.fill();
+
+ tg492.fillStyle='#ffffffaa';
+ tg492.beginPath();
+ tg492.arc(
+  35+(step===0?10:0),
+  145,12,0,Math.PI*2
+ );
+ tg492.fill();
+
+ // 조작 버튼
+
+ tg492.fillStyle='#a16d9b';
+ tg492.beginPath();
+ tg492.arc(363,145,25,0,Math.PI*2);
+ tg492.fill();
+
+ tutorialText492(
+  step===2?'줍기':
+  step===3?'특수':'공격',
+  363,150,12
+ );
+}
+
+// 자체 생성 배경음악
+
+let music492=null;
+let musicStep492=0;
+
+const melody492=[
+ 262,330,392,330,
+ 294,349,440,349,
+ 330,392,494,392,
+ 294,349,440,349
+];
+
+function tone492(hz,duration,volume){
+
+ try{
+
+  if(typeof soundEnabled!=='undefined'
+   && !soundEnabled) return;
+
+  const AC=window.AudioContext
+   ||window.webkitAudioContext;
+
+  if(!AC) return;
+
+  if(!music492) music492=new AC();
+
+  if(music492.state!=='running') return;
+
+  const o=music492.createOscillator();
+  const a=music492.createGain();
+
+  const t=music492.currentTime;
+
+  o.type='triangle';
+  o.frequency.value=hz;
+
+  a.gain.setValueAtTime(volume,t);
+  a.gain.exponentialRampToValueAtTime(
+   .001,t+duration
+  );
+
+  o.connect(a);
+  a.connect(music492.destination);
+
+  o.start(t);
+  o.stop(t+duration);
+
+ }catch(e){}
+}
+
+document.addEventListener(
+ 'pointerdown',()=>{
+
+  try{
+
+   const AC=window.AudioContext
+    ||window.webkitAudioContext;
+
+   if(!AC) return;
+
+   if(!music492) music492=new AC();
+
+   music492.resume().catch(()=>{});
+
+  }catch(e){}
+
+ },{passive:true}
+);
+
+setInterval(()=>{
+
+ if(s?.status!=='playing'
+  ||remaining492()>0
+  ||me()?.dead) return;
+
+ tone492(
+  melody492[musicStep492%16],
+  .22,.025
+ );
+
+ musicStep492++;
+
+},300);
+
+// 전투 준비 화면
+
+function tutorialLoop492(now){
+
+ requestAnimationFrame(tutorialLoop492);
+
+ const remaining=remaining492();
+
+ if(s?.status!=='playing'){
+
+  tutorial492.style.display='none';
+  preparing492=false;
+  battleStarted492=false;
+  lastCount492=-1;
+
+  return;
+ }
+
+ if(remaining>0){
+
+  preparing492=true;
+  battleStarted492=false;
+
+  tutorial492.style.display='flex';
+
+  const elapsed=Math.max(
+   0,23-remaining/1000
+  );
+
+  const step=Math.min(
+   4,Math.floor(elapsed/4)
+  );
+
+  const count=Math.ceil(remaining/1000);
+
+  document.getElementById(
+   'tutorialFill492'
+  ).style.width=
+   Math.min(100,elapsed/23*100)+'%';
+
+  document.getElementById(
+   'tutorialCount492'
+  ).textContent='전투 시작까지 '+count+'초';
+
+  if(remaining>3000){
+
+   document.getElementById(
+    'tutorialTitle492'
+   ).textContent=tutorialSteps492[step][0];
+
+   document.getElementById(
+    'tutorialDesc492'
+   ).textContent=tutorialSteps492[step][1];
+
+   tutorialDraw492(step,now);
+
+  }else{
+
+   document.getElementById(
+    'tutorialTitle492'
+   ).textContent='전투 준비!';
+
+   document.getElementById(
+    'tutorialDesc492'
+   ).textContent='곧 전투가 시작됩니다!';
+
+   tg492.fillStyle='#30253e';
+   tg492.fillRect(0,0,400,180);
+
+   tutorialText492(
+    String(count),200,125,100,'#e0c5ff'
+   );
+
+   if(lastCount492!==count){
+
+    lastCount492=count;
+    tone492(440,.18,.09);
+   }
+  }
+
+ }else if(preparing492&&!battleStarted492){
+
+  preparing492=false;
+  battleStarted492=true;
+
+  tg492.fillStyle='#30253e';
+  tg492.fillRect(0,0,400,180);
+
+  tutorialText492(
+   'START!',200,110,65,'#fff0a6'
+  );
+
+  document.getElementById(
+   'tutorialTitle492'
+  ).textContent='전투 시작!';
+
+  tone492(880,.35,.09);
+
+  setTimeout(()=>{
+   if(remaining492()<=0){
+    tutorial492.style.display='none';
+   }
+  },600);
+ }
+}
+
+requestAnimationFrame(tutorialLoop492);
+
+const resetBefore492=reset;
+
+reset=function(){
+
+ resetBefore492();
+
+ tutorial492.style.display='none';
+ preparing492=false;
+ battleStarted492=false;
+ lastCount492=-1;
+ musicStep492=0;
+};
+
+</script>
